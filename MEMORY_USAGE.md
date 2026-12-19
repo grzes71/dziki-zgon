@@ -28,37 +28,34 @@ Dokument ten opisuje bieżący podział pamięci RAM komputera Atari 800 XL / 65
 | **`$2234` – `$2234`** | 1 B | `actor.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
 | **`$2235` – `$2270`** | 60 B | `COLLISION_GRID` | RAM (Bufor .ds) | Bufory runtime (.ds): COLLISION_GRID. |
 | **`$2271` – `$2307`** | 151 B | `engine_frame.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2308` – `$2334`** | 45 B | `engine_scheduler.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2335` – `$2341`** | 13 B | `input.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2342` – `$2460`** | 287 B | `player.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2461` – `$270D`** | 685 B | `npc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$270E` – `$28C1`** | 436 B | `collision.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$28C2` – `$2955`** | 148 B | `inventory.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2956` – `$2956`** | 1 B | `dialogue.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2957` – `$2957`** | 1 B | `quest.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2958` – `$2958`** | 1 B | `animation.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2959` – `$29EF`** | 151 B | `world.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$29F0` – `$2A85`** | 150 B | `audio.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2A86` – `$2C4F`** | 458 B | `render.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2C50` – `$2C9F`** | 80 B | `rotated_chars_global.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2CA0` – `$2DCB`** | 300 B | `rotated_chars_proc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$2DCC` – `$3089`** | 702 B | `animated_chars.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$308A` – `$308E`** | 5 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$308F` – `$30B2`** | 36 B | `msg_buf` | RAM (Bufor .ds) | Bufory runtime (.ds): msg_buf. |
-| **`$30B3` – `$3198`** | 230 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$3199` – `$31A2`** | 10 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$31A3` – `$31B0`** | 14 B | `INTERACTIVE_OBJ_COMPLETE` | RAM (Bufor .ds) | Bufory runtime (.ds): INTERACTIVE_OBJ_COMPLETE. |
-| **`$31B1` – `$33C9`** | 537 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$33CA` – `$33CE`** | 5 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$33CF` – `$33D6`** | 8 B | `SECRET_COLLECTED_FLAGS` | RAM (Bufor .ds) | Bufory runtime (.ds): SECRET_COLLECTED_FLAGS. |
-| **`$33D7` – `$3506`** | 304 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$3507` – `$3588`** | 130 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$3589` – `$368E`** | 262 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$368F` – `$38A6`** | 536 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$38A7` – `$38AD`** | 7 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$38AE` – `$38B0`** | 3 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
-| **`$38B1` – `$38B9`** | 9 B | `GAME_PALETTE` | RAM (Bufor .ds) | Bufory runtime (.ds): GAME_PALETTE. |
-| **`$38BA` – `$3D5C`** | 1187 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2308` – `$232B`** | 36 B | `engine_scheduler.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$232C` – `$2338`** | 13 B | `input.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2339` – `$2457`** | 287 B | `player.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2458` – `$2704`** | 685 B | `npc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2705` – `$28B8`** | 436 B | `collision.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$28B9` – `$294C`** | 148 B | `inventory.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$294D` – `$29E3`** | 151 B | `world.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$29E4` – `$2A79`** | 150 B | `audio.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2A7A` – `$2C43`** | 458 B | `render.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2C44` – `$2C93`** | 80 B | `rotated_chars_global.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2C94` – `$2DBF`** | 300 B | `rotated_chars_proc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2DC0` – `$307D`** | 702 B | `animated_chars.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$307E` – `$3082`** | 5 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3083` – `$30A6`** | 36 B | `msg_buf` | RAM (Bufor .ds) | Bufory runtime (.ds): msg_buf. |
+| **`$30A7` – `$318C`** | 230 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$318D` – `$3196`** | 10 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3197` – `$31A4`** | 14 B | `INTERACTIVE_OBJ_COMPLETE` | RAM (Bufor .ds) | Bufory runtime (.ds): INTERACTIVE_OBJ_COMPLETE. |
+| **`$31A5` – `$33BD`** | 537 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$33BE` – `$33C2`** | 5 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$33C3` – `$33CA`** | 8 B | `SECRET_COLLECTED_FLAGS` | RAM (Bufor .ds) | Bufory runtime (.ds): SECRET_COLLECTED_FLAGS. |
+| **`$33CB` – `$34FA`** | 304 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$34FB` – `$357C`** | 130 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$357D` – `$3682`** | 262 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3683` – `$389A`** | 536 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$389B` – `$38A1`** | 7 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$38A2` – `$38A4`** | 3 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$38A5` – `$38AD`** | 9 B | `GAME_PALETTE` | RAM (Bufor .ds) | Bufory runtime (.ds): GAME_PALETTE. |
+| **`$38AE` – `$3D50`** | 1187 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
 | **`$3E80` – `$3E85`** | 6 B | `title_displaylist.asm` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
 | **`$3E86` – `$3EEA`** | 101 B | `REPT` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
 | **`$3EEB` – `$3EED`** | 3 B | `title_displaylist.asm` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
@@ -115,14 +112,14 @@ Dokument ten opisuje bieżący podział pamięci RAM komputera Atari 800 XL / 65
 Wolne obszary RAM w zakresie `$0600`–`$BFFF` po odjęciu segmentów XEX, buforów `.ds` i stałych obszarów runtime (arena VRAM, stopka, PMG):
 
 1.  **`$1601` – `$1FFF` (2559 B)**: wolny RAM.
-2.  **`$3D5D` – `$3E7F` (291 B)**: wolny RAM.
+2.  **`$3D51` – `$3E7F` (303 B)**: wolny RAM.
 3.  **`$3F88` – `$3FFF` (120 B)**: wolny RAM.
 4.  **`$5FEC` – `$5FFF` (20 B)**: mały bufor wyrównania.
 5.  **`$92BE` – `$9D1F` (2658 B)**: wolny RAM.
 6.  **`$9F1A` – `$9FFF` (230 B)**: wolny RAM.
 7.  **`$BD86` – `$BFFF` (634 B)**: wolny RAM.
 
-Łącznie czysty, bezpośrednio dostępny wolny RAM w tej chwili to **6 512 B**.
+Łącznie czysty, bezpośrednio dostępny wolny RAM w tej chwili to **6 524 B**.
 
 ---
 

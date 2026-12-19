@@ -11,9 +11,6 @@
     jsr IIS_Update
     jsr Secret_Check_Pickup
     jsr Inventory_Update
-    jsr Dialogue_Update
-    jsr Quest_Update
-    jsr Animation_Update
     jsr World_Update
     jsr Render_Prepare
     jsr Engine_EndFrame

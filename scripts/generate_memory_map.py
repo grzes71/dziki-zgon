@@ -48,6 +48,7 @@ COLORS: dict[str, str] = {
     "AUDIO": "#7C3AED",        # Violet
     "SPRITES": "#EC4899",      # Pink
     "PMG": "#DB2777",          # Deep Magenta
+    "BUFFERS": "#F59E0B",      # Orange (.ds runtime buffers, not in the XEX)
     "FREE": "#10B981",         # Mint Green (Free User RAM)
     "SYSTEM": "#64748B",       # Slate Gray (Low RAM / OS)
     "HARDWARE": "#DC2626",     # Crimson Red ($D000-$DFFF)
@@ -94,9 +95,9 @@ def identify_segment(start: int, end: int, size: int) -> Tuple[str, str, str, st
     if start == 0x2000 and size <= 16:
         return "Disable BASIC Loader", "SYSTEM", COLORS["SYSTEM"], "One-shot INI loader disabling BASIC ROM"
     if start == 0x0600:
-        return "Title Graphics & Screen RLE", "GRAPHICS", COLORS["GRAPHICS"], "Title screen compressed art & logo assets"
+        return "Title Graphics & Screen (ZX0)", "GRAPHICS", COLORS["GRAPHICS"], "Title screen compressed art & logo assets"
     if start == 0x2000 or (0x2000 <= start < 0x2350):
-        return "Core Engine (PMG & RLE)", "CODE", COLORS["CODE"], "PMG helpers, RLE depacker & core utils"
+        return "Core Engine (PMG & render)", "CODE", COLORS["CODE"], "PMG helpers, world renderer & core utils"
     if 0x2350 <= start < 0x3E80:
         return "Gameplay Engine & Logic", "CODE", COLORS["CODE"], "Actor dispatch, input, player movement & collision logic"
     if start == 0x3E80:
@@ -137,9 +138,15 @@ def describe_free_gap(start: int, end: int, size: int) -> str:
 
 
 def build_memory_map(
-    raw_segments: List[Tuple[int, int, int]]
+    raw_segments: List[Tuple[int, int, int]],
+    reserved: Sequence[Tuple[int, int, str, str]] = (),
 ) -> Tuple[List[MemorySegment], List[MemorySegment]]:
-    """Build complete list of user segments and free gaps between $2000 and $BFFF."""
+    """Build complete list of user segments and free gaps between $2000 and $BFFF.
+
+    ``reserved`` lists runtime buffers that are not loaded from the XEX
+    (``.ds`` reservations) as (start, end, name, description). They are shown
+    as occupied, so the gaps they sit in are not reported as free RAM.
+    """
     # Filter out DOS vectors, low RAM title graphics ($0600-$1FB8), and transient 0x2000 init loader
     user_segs: List[Tuple[int, int, int]] = []
     for s in raw_segments:
@@ -154,6 +161,14 @@ def build_memory_map(
     # Inject runtime reserves: VRAM Arena ($4000-$5FFF) and PMG ($A000-$A7FF)
     user_segs.append((0x4000, 0x5FFF, 0x2000))
     user_segs.append((0xA000, 0xA7FF, 0x0800))
+    reserved_names = {}
+    for r_start, r_end, r_name, r_desc in reserved:
+        if r_end < 0x2000 or r_start > 0xBFFF:
+            continue
+        if any(r_start <= e and s <= r_end for s, e, _ in user_segs):
+            continue  # already covered (e.g. buffers inside the VRAM arena or PMG)
+        user_segs.append((r_start, r_end, r_end - r_start + 1))
+        reserved_names[r_start] = (r_name, r_desc)
     user_segs.sort(key=lambda s: s[0])
 
     all_regions: List[MemorySegment] = []
@@ -178,7 +193,11 @@ def build_memory_map(
             all_regions.append(gap_seg)
             free_gaps.append(gap_seg)
 
-        name, cat, col, details = identify_segment(start, end, size)
+        if start in reserved_names:
+            name, details = reserved_names[start]
+            name, cat, col = f"{name} (.ds)", "BUFFERS", COLORS["BUFFERS"]
+        else:
+            name, cat, col, details = identify_segment(start, end, size)
         all_regions.append(
             MemorySegment(
                 start=start,
@@ -254,12 +273,14 @@ def print_text_report(
     print("=" * 82)
     zp_info = [
         ("$00 - $7F", 128, "SYSTEM (OS)", "Reserved for Atari OS Kernel"),
-        ("$80 - $85", 6, "RLE DEPACK", "SRC_TMP, GAME_STATE, SRC_PTR, DST_PTR"),
+        ("$80 - $85", 6, "DEPACK PTRS", "SRC_TMP, GAME_STATE, SRC_PTR, DST_PTR"),
         ("$86 - $8A", 5, "WORLD/SCREEN", "SCREEN_PTR, TILE_PTR, GAME_SCREEN_ID"),
         ("$8B - $91", 7, "RENDERER", "Renderer loop registers (X, Y, W, H, CODE, TMP_X, TMP_Y)"),
         ("$92 - $95", 4, "ENGINE", "FrameCounter, InputState_Joy, InputState_Trig, StageAdvance"),
         ("$96 - $9A", 5, "ACTORS", "PMG_PTR, ACTOR_TMP_X, ACTOR_TMP_Y, ACTOR_TMP_HEIGHT"),
         ("$9C - $A6", 11, "TRANSITIONS", "REQ_SCREEN_TRANSITION, NEW_SCREEN_ID, ACTOR coords, PORTAL"),
+        ("$A7 - $A9", 3, "SFX MAILBOX", "Request_SFX_Step, Request_SFX_Item, Request_SFX_Interact"),
+        ("$AA - $B2", 9, "ZX0 DEPACK", "ZX0_BITS, ZX0_LEN, ZX0_OFS, ZX0_CPY, ZX0_FLAG, ZX0_MODE"),
         ("$CB - $D4", 10, "AUDIO", "POKEY Audio Player base pointers (PLAYER_ZP_BASE)"),
         ("$D5 - $FF", 43, "FREE", "Available for expansion headroom"),
     ]
@@ -390,6 +411,7 @@ def generate_graphical_pdf(
         ("AUDIO", "POKEY Music & Audio Driver", COLORS["AUDIO"]),
         ("SPRITES", "Player & Enemies Sprites", COLORS["SPRITES"]),
         ("PMG", "Hardware PMG Buffers (2 KB)", COLORS["PMG"]),
+        ("BUFFERS", "Runtime .ds Buffers (not in XEX)", COLORS["BUFFERS"]),
         ("FREE", "Free Expansion Headroom", COLORS["FREE"]),
     ]
 
@@ -418,6 +440,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Generate detailed Atari 8-bit memory map.")
     parser.add_argument("xex", nargs="?", default="dziki_zgon.xex", type=Path, help="Path to .xex executable")
     parser.add_argument("--pdf", type=Path, help="Path to export PDF diagram (e.g. memory_map.pdf)")
+    parser.add_argument("--lab", type=Path, default=Path("gen/game.lab"), help="MADS label table")
+    parser.add_argument("--lst", type=Path, default=Path("gen/game.lst"),
+                        help="MADS listing, used to find .ds buffers (skipped if missing)")
 
     args = parser.parse_args()
 
@@ -426,7 +451,15 @@ def main() -> int:
         return 1
 
     segments = parse_xex_segments(args.xex)
-    all_regions, free_gaps = build_memory_map(segments)
+    reserved = []
+    if args.lab.is_file() and args.lst.is_file():
+        sys.path.insert(0, str(Path(__file__).parent))
+        from memory_layout import parse_lab, parse_listing
+        _, ds = parse_listing(args.lst, parse_lab(args.lab), segments)
+        reserved = [(r.start, r.end, r.name, r.description) for r in ds]
+    else:
+        print("Warning: no label table/listing, .ds buffers are counted as free RAM.", file=sys.stderr)
+    all_regions, free_gaps = build_memory_map(segments, reserved)
 
     print_text_report(args.xex, all_regions, free_gaps)
 

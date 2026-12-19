@@ -48,15 +48,12 @@ witcher-atari-game/
 │   ├── player.asm               # Ruch i sterowanie gracza (Gerwanta)
 │   ├── npc.asm                  # AI przeciwników / NPC
 │   ├── collision.asm            # Wykrywanie i obsługa kolizji
-│   ├── animation.asm            # Animacje sprite'ów
 │   ├── charset_anim.asm         # Animowane / obracane znaki
 │   ├── render.asm               # Renderowanie PMG i świata
 │   ├── world.asm                # Nawigacja po ekranach i regionach
 │   ├── iis.asm                  # Obiekty interaktywne
 │   ├── secret_object.asm        # Sekrety
 │   ├── inventory.asm            # Ekwipunek
-│   ├── quest.asm                # Logika questów
-│   ├── dialogue.asm             # Dialogi
 │   ├── msg_line.asm             # Linia komunikatów
 │   ├── travel_screen.asm        # Ekran podróży między regionami
 │   └── audio.asm                # Efekty dźwiękowe (mailbox SFX)
