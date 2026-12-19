@@ -1384,7 +1384,7 @@ class PortalDataPipeline:
                 bpp=1,
                 players_count=4,
                 bytes_size=96,
-                compression="RLE (img2asm 1 bpp)"
+                compression="ZX0 (img2asm 1 bpp)"
             ),
             PMGBitmapData(
                 id="TITLE_LOGO",
@@ -1395,7 +1395,7 @@ class PortalDataPipeline:
                 bpp=1,
                 players_count=5,
                 bytes_size=185,
-                compression="RLE (img2asm 1 bpp)"
+                compression="ZX0 (img2asm 1 bpp)"
             )
         ]
 

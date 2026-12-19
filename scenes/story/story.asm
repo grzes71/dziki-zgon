@@ -101,6 +101,6 @@ fire_released_flag
     inx
     bne @clr
 
-    mRLE_Depack StoryText_Data StoryText_RAM
+    mZX0_Depack StoryText_Data StoryText_RAM
     rts
 .endp

@@ -2,6 +2,15 @@
 
 <!-- AGENT INSTRUCTIONS: Prepend new entries directly below this comment using format '## [YYYY-MM-DD] - [Brief Title]'. Never replace existing entries. Use relative paths. -->
 
+## [2026-12-19] - Replace RLE with ZX0 Compression for Title Image, Sprites and Texts
+
+- Added [scripts/zx0.py](scripts/zx0.py): pure-Python ZX0 v2 (forward) compressor with optimal parsing and a reference decompressor (no native dependency; self-check on every build).
+- Added [lib/zx0.asm](lib/zx0.asm) (`ZX0_Depack`, `mZX0_Depack src, dst`): 6502 depacker with page-wise block copy and inline bit reads; ZP `$AA–$B2` declared in [zeropage.asm](zeropage.asm). Placed in low RAM after the title data (freed by the better compression); removed `lib/rle.asm`.
+- [scripts/img2asm.py](scripts/img2asm.py): new `-c zx0`; [Makefile](Makefile) builds `gen/title.zx0`, logo and moon with ZX0. [scripts/rle_compress_text.py](scripts/rle_compress_text.py): new `--codec` (default `zx0`).
+- Switched all depack call sites (title, story, gameover, travel screen, text headers) to `mZX0_Depack` / `ZX0_Depack`.
+- Sizes: title 5 942 → 3 303 B, texts 2 588 → 2 167 B, logo 149 → 99 B, moon 98 → 83 B, depacker 71 → 269 B. Free RAM 1 664 → **4 591 B** (+2 927 B).
+- Tests: new [tests/test_zx0.py](tests/test_zx0.py) (Python round-trips, 6502 depacker vs Python incl. the full title image, pointer end state, step budget). [tests/test_state_transitions.py](tests/test_state_transitions.py): test stub moved from `$0600` (was overwriting the title data) to `$0580`; `TITLE_INIT` step budget raised to 400k (ZX0 title depack ≈ 182k instructions).
+
 ## [2026-12-19] - Exclude .ds Runtime Buffers from Free RAM and Generate MEMORY_USAGE.md Table
 
 - Added [scripts/memory_layout.py](scripts/memory_layout.py): parses the MADS listing (`gen/game.lst`) and label table to attribute every loaded byte to its source file, detect `.ds` reservations (BSS) and fixed runtime regions (VRAM arena, footer, PMG), and compute real free gaps in `$0600–$BFFF`.

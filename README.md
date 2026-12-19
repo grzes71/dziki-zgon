@@ -62,7 +62,7 @@ witcher-atari-game/
 │   └── audio.asm                # Efekty dźwiękowe (mailbox SFX)
 ├── lib/
 │   ├── pmg.asm                  # Procedury pomocnicze PMG
-│   ├── rle.asm                  # Wspólny dekompresor RLE (6502)
+│   ├── zx0.asm                  # Wspólny dekompresor ZX0 (6502)
 │   ├── text_headers.asm         # Nagłówki tekstów
 │   └── world_renderer.asm       # Rysowanie ekranów mapy
 ├── audio/                       # Odtwarzacz i utwory muzyczne (POKEY)
@@ -93,7 +93,7 @@ witcher-atari-game/
 │   ├── fnt2asm.py / fnt2png.py / png2fnt.py # Konwersje czcionek
 │   ├── gen_animated_charset.py  # Znaki animowane → ASM
 │   ├── gen_rotated_charset.py   # Znaki obracane → ASM
-│   ├── rle_compress_text.py     # Kompresja RLE tekstów
+│   ├── rle_compress_text.py     # Kompresja tekstów (ZX0, opcjonalnie RLE)
 │   ├── gen_texts_list.py        # Agregacja tekstów (gen/all_texts.asm)
 │   ├── compile_music.py         # Music DSL / JSON → ASM (atari-music)
 │   ├── check_memory.py          # Walidacja mapy pamięci XEX
@@ -166,9 +166,9 @@ pip install -r requirements.txt
 make            # (równoważne: make all)
 
 # Konkretne cele
-make texts        # kompresja RLE tekstów: texts/*.txt -> gen/*_text.asm + gen/all_texts.asm
+make texts        # kompresja ZX0 tekstów: texts/*.txt -> gen/*_text.asm + gen/all_texts.asm
 make sprites      # gen/moon.asm, gen/dziki-zgon.asm oraz gen/*.sprite.asm ze sprites/*.sprite.json
-make bg           # obraz tytułowy: gen/title.bin, gen/title.rle, gen/title_colors.asm, gen/title_displaylist.asm
+make bg           # obraz tytułowy: gen/title.bin, gen/title.zx0, gen/title_colors.asm, gen/title_displaylist.asm
 make fonts        # czcionki (.fnt -> .asm) oraz znaki animowane / obracane z chars/*.json
 make music        # utwory: audio/*.dsl / audio/*.json -> gen/music_*.asm (atari-music)
 make world        # świat: world/*.yaml -> gen/world/*.asm

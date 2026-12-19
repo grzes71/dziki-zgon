@@ -74,8 +74,8 @@ TitleLineAddrHi
     sta DMACTL
     sta title_fire_released
 
-    ; --- Rozpakuj ekran tytułowy (RLE) do VRAM_ARENA ---
-    mRLE_Depack TitleScreen_Data VRAM_ARENA
+    ; --- Rozpakuj ekran tytułowy (ZX0) do VRAM_ARENA ---
+    mZX0_Depack TitleScreen_Data VRAM_ARENA
 
     ; --- Wyczyść całą pamięć PMG ---
     jsr pmg_clear_all
@@ -85,7 +85,7 @@ TitleLineAddrHi
     ; Format PMG:       per-player, ciągiem 128 B, offset TOP_MARGIN
     
     ; Rozpakuj SpriteData (logo) do bufora tymczasowego FOOTER_ADDR
-    mRLE_Depack SpriteData FOOTER_ADDR
+    mZX0_Depack SpriteData FOOTER_ADDR
 
     ldx #SPRITE_ROWS-1
 
@@ -126,7 +126,7 @@ TitleLineAddrHi
     bpl @mclear
 
     ; Rozpakuj MoonData (księżyc) do bufora tymczasowego FOOTER_ADDR
-    mRLE_Depack MoonData FOOTER_ADDR
+    mZX0_Depack MoonData FOOTER_ADDR
 
     ldx #MOON_ROWS-1
 @moon_loop
@@ -517,7 +517,7 @@ DLI_Nop
     lda #>$5E10
     sta TITLE_TEXT_LMS+2
 
-    mRLE_Depack TitleFooterROM FOOTER_ADDR
+    mZX0_Depack TitleFooterROM FOOTER_ADDR
     lda text_title_lines
     sta title_text_max_lines
     rts

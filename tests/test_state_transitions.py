@@ -72,7 +72,7 @@ def load_labels(lab_file: Path) -> dict[str, int]:
     return labels
 
 
-def run_subroutine(cpu: MPU, sub_addr: int, stub_addr: int = 0x0600, max_steps: int = 20000) -> None:
+def run_subroutine(cpu: MPU, sub_addr: int, stub_addr: int = 0x0580, max_steps: int = 20000) -> None:
     """Executes JSR sub_addr; BRK and stops when subroutine returns to the stub."""
     mem = cpu.memory
 
@@ -277,8 +277,8 @@ def test_title_vbi_multi_line_cycling(game_binary) -> None:
     # Stub OS SYSVBV vector to RTS so JMP SYSVBV returns to test harness
     mem[0xE45F] = 0x60  # RTS
 
-    # Init title scene
-    run_subroutine(cpu, labels["TITLE_INIT"], max_steps=100000)
+    # Init title scene (ZX0 depacking of the 7 696 B title bitmap alone takes ~180k instructions)
+    run_subroutine(cpu, labels["TITLE_INIT"], max_steps=400000)
 
     lms_addr = labels["TITLE_TEXT_LMS"] + 1
     max_lines = mem[labels["TITLE_TEXT_MAX_LINES"]]

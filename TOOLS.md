@@ -18,13 +18,13 @@ Argumenty:
   bpp                1=2 kolory, 2=4 kolory, 4=16, 8=256
 
 Opcje:
-  --all              Generuj wszystkie formaty (.bin, .asm, _colors.asm, _displaylist.asm; przy -c rle także .rle)
+  --all              Generuj wszystkie formaty (.bin, .asm, _colors.asm, _displaylist.asm; przy -c zx0 także .zx0, przy -c rle .rle)
   --bin              Tylko surowy plik .bin
   --asm              Tylko dane .byte (MADS)
   --colors           Tylko plik z kolorami (_colors.asm)
   --dl               Tylko Display List (_displaylist.asm)
   --screen-base ADR  Adres bazowy ekranu (domyślnie: 0x4000)
-  -c {rle}           Wybór kompresji (RLE)
+  -c {rle,zx0,zx5}   Wybór kompresji (ZX0 jest wbudowany: scripts/zx0.py)
   -l N               Bajtów na linię w .byte (domyślnie: 8)
   --test             Uruchom testy jednostkowe DL
   -o NAZWA           Bazowa nazwa plików wyjściowych
@@ -41,8 +41,8 @@ cd gen && python ../scripts/img2asm.py ../img/title.png 2 --all -o title --foote
 cd gen && python ../scripts/img2asm.py ../img/moon.png 1 --asm -o moon.asm -l 4
 cd gen && python ../scripts/img2asm.py ../img/dziki-zgon.png 1 --asm -o dziki-zgon.asm -l 5
 
-# Tylko dane .byte z kompresją RLE
-python scripts/img2asm.py img/sprite.bmp 2 --asm -c rle
+# Tylko dane .byte z kompresją ZX0
+python scripts/img2asm.py img/sprite.bmp 2 --asm -c zx0
 
 # Testy algorytmu Display List
 python scripts/img2asm.py --test
@@ -77,9 +77,9 @@ Aplikacja graficzna (także w `PySide6`) dedykowana edycji surowych obiektów zd
 
 ---
 
-## 5. Kompresor tekstu RLE (`scripts/rle_compress_text.py`)
+## 5. Kompresor tekstu (`scripts/rle_compress_text.py`)
 
-Optymalizuje długie bloki tekstowe ucinając puste przestrzenie oraz powtórzenia znaków na podstawie algorytmu kompresji zaimplementowanego w silniku `lib/rle.asm`.
+Konwertuje tekst do kodów ekranowych Atari i pakuje go ZX0 (domyślnie, depacker `lib/zx0.asm`) albo RLE (`--codec rle`).
 - Wywołanie: `python scripts/rle_compress_text.py -i <input_file> -o <output_file>`
 
 ---

@@ -93,7 +93,7 @@ gameover_success_icons
     lda #>story_icons
     sta SRC_PTR+1
     jsr init_icon_header
-    mRLE_Depack text_header_story (ICON_ADDR+42)
+    mZX0_Depack text_header_story (ICON_ADDR+42)
     rts
 .endp
 
@@ -131,7 +131,7 @@ gameover_success_icons
     lda #>gameover_fail_icons
     sta SRC_PTR+1
     jsr init_icon_header
-    mRLE_Depack text_header_gameover_fail (ICON_ADDR+42)
+    mZX0_Depack text_header_gameover_fail (ICON_ADDR+42)
     rts
 .endp
 
@@ -141,6 +141,6 @@ gameover_success_icons
     lda #>gameover_success_icons
     sta SRC_PTR+1
     jsr init_icon_header
-    mRLE_Depack text_header_gameover_success (ICON_ADDR+42)
+    mZX0_Depack text_header_gameover_success (ICON_ADDR+42)
     rts
 .endp

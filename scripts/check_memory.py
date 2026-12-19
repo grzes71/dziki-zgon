@@ -141,7 +141,7 @@ def identify_segment(start: int, end: int, size: int) -> Tuple[str, str]:
     if start == 0x0600:
         return "Title Graphics & Screen RLE", "GRAPHICS"
     if start == 0x2000 or (0x2000 <= start < 0x2350):
-        return "Core Engine (PMG & RLE Depacker)", "CODE"
+        return "Core Engine (PMG & ZX0 Depacker)", "CODE"
     if 0x2350 <= start < 0x3E80:
         return "Gameplay Engine & Logic", "CODE"
     if start == 0x3E80:
