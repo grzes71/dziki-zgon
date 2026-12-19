@@ -291,9 +291,11 @@ SCREEN_POINTERS_HI
 
 ; Screen Layout Configurations
 SCREEN_TAVERN
-    dta 1            ; Object instance count
-    ; Instance: Object Code, X, Y
-    dta 1, 10, 6    ; HOUSE_SMALL instance
+    dta 2            ; Entry count (single objects + runs)
+    ; Single object: code, packed_xy   (packed_xy = (y/2) * 20 + x/2)
+    dta 1, 65        ; HOUSE_SMALL (x=10, y=6)
+    ; Run: code, packed_xy | $80, param (vertical << 7 | step << 4 | count - 1)
+    dta 5, 138, 19   ; WAVES x4 from (x=20, y=0), step 2 right
 
 SCREEN_VILLAGE
     dta 0

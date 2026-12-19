@@ -41,6 +41,54 @@ def _comment_safe(text: str) -> str:
     return text.replace(";", ",").replace("\n", " ")
 
 
+
+# Screen object entries (lib/world_renderer.asm, build_screen):
+#   single object: code, packed_xy
+#   run of objects: code, packed_xy | $80, param
+#     packed_xy = y_half * 20 + x_half  (x_half 0..19, y_half 0..5)
+#     param     = vertical << 7 | step_half << 4 | (count - 1)
+# A run repeats the same object `count` times, moving `step_half` half-cells
+# (2 characters each) right, or down when vertical. Order is preserved, so
+# overlapping objects are drawn exactly as listed in the YAML.
+RUN_MAX_COUNT = 16
+RUN_MAX_STEP = 7
+
+
+def pack_xy(x_half: int, y_half: int) -> int:
+    if not (0 <= x_half < 20 and 0 <= y_half < 6):
+        raise ValueError(f"Object position out of screen: x_half={x_half}, y_half={y_half}")
+    return y_half * 20 + x_half
+
+
+def encode_screen_objects(objs: list) -> list:
+    """objs: list of (code, x_half, y_half, name). Returns entries with bytes and comment."""
+    entries = []
+    i = 0
+    while i < len(objs):
+        code, x, y, name = objs[i]
+        n, dx, dy = 1, 0, 0
+        if i + 1 < len(objs) and objs[i + 1][0] == code:
+            dx = objs[i + 1][1] - x
+            dy = objs[i + 1][2] - y
+            if (dy == 0 and 0 < dx <= RUN_MAX_STEP) or (dx == 0 and 0 < dy <= RUN_MAX_STEP):
+                while (i + n < len(objs) and n < RUN_MAX_COUNT
+                       and objs[i + n][:3] == (code, x + dx * n, y + dy * n)):
+                    n += 1
+        packed = pack_xy(x, y)
+        if n == 1:
+            entries.append({"bytes": [code, packed],
+                            "comment": f"{name} (x={x * 2}, y={y * 2})"})
+        else:
+            vertical = dx == 0
+            step = dy if vertical else dx
+            param = (0x80 if vertical else 0) | (step << 4) | (n - 1)
+            entries.append({"bytes": [code, packed | 0x80, param],
+                            "comment": f"{name} x{n} from (x={x * 2}, y={y * 2}), "
+                                       f"step {step * 2} {'down' if vertical else 'right'}"})
+        i += n
+    return entries
+
+
 class AsmGenerator:
     def __init__(self, world: GameWorld, out_dir: Path):
         self.world = world
@@ -252,15 +300,13 @@ class AsmGenerator:
         
         for s in self.screens_sorted:
             out.append(f"SCREEN_{s.id}")
-            out.append(f"    dta {len(s.objects)} ; Object count")
-            for inst in s.objects:
-                obj_def = objects_by_id[inst.object]
-                # Coordinates packed into a single byte: 5 lower bits = x // 2, 3 upper bits = y // 2
-                x_half = inst.x // 2
-                y_half = inst.y // 2
-                packed_xy = (y_half << 5) | x_half
-                out.append(f"    dta {obj_def.code}, {packed_xy} ; {inst.object} (x={inst.x}, y={inst.y})")
-            
+            entries = encode_screen_objects(
+                [(objects_by_id[inst.object].code, inst.x // 2, inst.y // 2, inst.object)
+                 for inst in s.objects])
+            out.append(f"    dta {len(entries)} ; Entry count ({len(s.objects)} objects)")
+            for e in entries:
+                out.append(f"    dta {', '.join(str(b) for b in e['bytes'])} ; {e['comment']}")
+
             # Append compiled enemy data
             out.append(f"    dta {len(s.enemies)} ; Enemy count")
             for inst in s.enemies:
@@ -514,10 +560,14 @@ class AsmGenerator:
         screens_bytes = 2 * num_screens
         placed_objects_count = 0
         placed_enemies_count = 0
+        objects_by_id = {obj.id: obj for obj in self.world.objects}
         for s in self.screens_sorted:
             placed_objects_count += len(s.objects)
             placed_enemies_count += len(s.enemies)
-            screens_bytes += 2 + 2 * len(s.objects) + 6 * len(s.enemies)
+            entries = encode_screen_objects(
+                [(objects_by_id[inst.object].code, inst.x // 2, inst.y // 2, inst.object)
+                 for inst in s.objects])
+            screens_bytes += 2 + sum(len(e["bytes"]) for e in entries) + 6 * len(s.enemies)
 
         max_item_id = max((item.id for item in self.world.inventory_items), default=0)
 
