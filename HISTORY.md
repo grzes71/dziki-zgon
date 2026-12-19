@@ -2,6 +2,12 @@
 
 <!-- AGENT INSTRUCTIONS: Prepend new entries directly below this comment using format '## [YYYY-MM-DD] - [Brief Title]'. Never replace existing entries. Use relative paths. -->
 
+## [2026-12-19] - Remove Empty Engine Stubs and Fix Free RAM in memory_map.pdf
+
+- Removed the empty `engine/dialogue.asm`, `engine/quest.asm` and `engine/animation.asm` (each only `rts`) and their per-frame `jsr` calls in [engine/engine_scheduler.asm](engine/engine_scheduler.asm); updated [ARCHITECTURE.md](ARCHITECTURE.md) and [README.md](README.md). Free RAM 6 512 → **6 524 B**.
+- [scripts/generate_memory_map.py](scripts/generate_memory_map.py): `.ds` runtime buffers (read from `gen/game.lst` / `gen/game.lab` via [scripts/memory_layout.py](scripts/memory_layout.py)) are now drawn as occupied "BUFFERS" instead of counted as free RAM; new `--lab` / `--lst` options. Stale RLE labels replaced, ZX0 and SFX zero-page rows added.
+- [tests/test_memory_map.py](tests/test_memory_map.py): `.ds` buffers are reported as occupied, and the PDF free RAM agrees with the `MEMORY_USAGE.md` layout.
+
 ## [2026-12-19] - Run-Encoded Screen Objects
 
 - [world_builder/asm_generator.py](world_builder/asm_generator.py): `encode_screen_objects` merges consecutive identical objects placed at a constant step (right or down, step ≤ 7 half-cells, ≤ 16 objects) into one 3-byte run entry `code, packed_xy | $80, param`; single objects stay 2 bytes. `packed_xy` is now `y_half * 20 + x_half`, which frees bit 7 for the run flag. YAML order is preserved, so overlapping objects draw exactly as before. The screen count byte now counts entries.

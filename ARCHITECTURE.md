@@ -79,9 +79,6 @@ Potok zlokalizowany w pliku `engine/engine_scheduler.asm` determinuje absolutnie
     jsr IIS_Update
     jsr Secret_Check_Pickup
     jsr Inventory_Update
-    jsr Dialogue_Update
-    jsr Quest_Update
-    jsr Animation_Update
     jsr World_Update
     jsr Render_Prepare
     jsr Engine_EndFrame
@@ -98,12 +95,9 @@ Kolejne etapy potoku:
 6. `IIS_Update` — System Interaktywnego Badania Obiektów (Interactive Inspection System).
 7. `Secret_Check_Pickup` — Weryfikacja i podnoszenie sekretnych przedmiotów na mapie.
 8. `Inventory_Update` — Aktualizacja stanu ekwipunku i zużywania przedmiotów.
-9. `Dialogue_Update` — Logika okien i kwestii dialogowych.
-10. `Quest_Update` — Weryfikacja postępu i flag zadań.
-11. `Animation_Update` — Wyliczanie klatek animacji obiektów i postaci.
-12. `World_Update` — Obsługa zmian ekranów i przejść portalami.
-13. `Render_Prepare` — Przygotowanie buforów graficznych i pamięci PMG przed VBLANK.
-14. `Engine_EndFrame` — Zakończenie obliczeń klatki.
+9. `World_Update` — Obsługa zmian ekranów i przejść portalami.
+10. `Render_Prepare` — Przygotowanie buforów graficznych i pamięci PMG przed VBLANK.
+11. `Engine_EndFrame` — Zakończenie obliczeń klatki.
 
 Żadna z powyższych procedur nie wykonuje pętli blokujących.
 

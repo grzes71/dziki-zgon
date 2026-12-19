@@ -129,3 +129,34 @@ def test_check_memory_full_validation():
 
     ret = check_memory(str(xex_path), str(lab_path), str(md_path))
     assert ret == 0
+
+
+def test_build_memory_map_counts_ds_buffers_as_occupied():
+    segs = [(0x2000, 0x20FF, 0x100), (0x2200, 0x22FF, 0x100)]
+    reserved = [(0x2100, 0x213F, "COLLISION_GRID", "Bufory runtime (.ds)"),
+                (0x4100, 0x41FF, "INSIDE_VRAM", "pominięty, leży w arenie VRAM")]
+    regions, gaps = build_memory_map(segs, reserved)
+    names = [r.name for r in regions]
+    assert "COLLISION_GRID (.ds)" in names
+    assert not any("INSIDE_VRAM" in n for n in names)
+    gap_ranges = [(g.start, g.end) for g in gaps]
+    assert (0x2140, 0x21FF) in gap_ranges
+    assert not any(s <= 0x2100 <= e for s, e in gap_ranges)
+
+
+def test_memory_map_free_ram_matches_check_memory():
+    """Free RAM in the PDF report ($2000+) must agree with the MEMORY_USAGE.md layout."""
+    from scripts.memory_layout import parse_lab as ml_parse_lab, parse_listing
+    from scripts.check_memory import build_layout
+    xex, lab, lst = Path("dziki_zgon.xex"), Path("gen/game.lab"), Path("gen/game.lst")
+    if not (xex.is_file() and lab.is_file() and lst.is_file()):
+        pytest.skip("build binary first")
+    segments = parse_xex_segments(xex)
+    symbols = ml_parse_lab(lab)
+    _, ds = parse_listing(lst, symbols, segments)
+    _, gaps = build_memory_map(segments, [(r.start, r.end, r.name, r.description) for r in ds])
+    _, _, _, layout_gaps = build_layout(segments, symbols, lst)
+    # The PDF reserves the whole $4000-$5FFF VRAM block (incl. the 20 B alignment tail).
+    expected = sum(min(e, 0xBFFF) - max(s, 0x2000) + 1 for s, e, _ in layout_gaps
+                   if e >= 0x2000 and not (0x4000 <= s and e <= 0x5FFF))
+    assert sum(g.size for g in gaps) == expected
