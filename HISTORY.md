@@ -2,6 +2,17 @@
 
 <!-- AGENT INSTRUCTIONS: Prepend new entries directly below this comment using format '## [YYYY-MM-DD] - [Brief Title]'. Never replace existing entries. Use relative paths. -->
 
+## [2026-12-19] - Exclude .ds Runtime Buffers from Free RAM and Generate MEMORY_USAGE.md Table
+
+- Added [scripts/memory_layout.py](scripts/memory_layout.py): parses the MADS listing (`gen/game.lst`) and label table to attribute every loaded byte to its source file, detect `.ds` reservations (BSS) and fixed runtime regions (VRAM arena, footer, PMG), and compute real free gaps in `$0600–$BFFF`.
+- [scripts/check_memory.py](scripts/check_memory.py) no longer counts `.ds` buffers (`ACTOR_*`, `COLLISION_GRID`, `msg_buf`, `INTERACTIVE_OBJ_COMPLETE`, `SECRET_COLLECTED_FLAGS`, `GAME_PALETTE`) as free RAM; it now errors when a loaded XEX segment overlaps a `.ds` buffer or runtime region, prints real free RAM, and accepts `--lst`.
+- [MEMORY_USAGE.md](MEMORY_USAGE.md): "Szczegółowa Tabela Zajętości Pamięci" and "Analiza Wolnej Pamięci RAM" are now generated on every build (stale hand-written rows removed). Real free RAM: **1 664 B** (portal `memory.json` follows automatically).
+- [hardware.asm](hardware.asm): fixed swapped labels (`VVBLKI = $0222`, `VVBLKD = $0224`).
+- [Makefile](Makefile): replaced `-@mkdir gen` with `ENSURE_GEN_DIR` (no more ~12 "Error 1 (ignored)" lines per build).
+- [tests/conftest.py](tests/conftest.py): ignored PySide6 GUI test files are now listed in the pytest summary with the reason.
+- [main.asm](main.asm): clarified `system_init` comment (IRQs stay masked, so OS VBLANK stage 2 never copies shadow registers).
+- Added [tests/test_memory_layout.py](tests/test_memory_layout.py) (7 tests). XEX binary is byte-identical (SHA256 `0b27eca1…`).
+
 ## [2026-11-08] - Remove Unused ASAP and rmt2atasm Step from Release Workflow
 
 - Removed obsolete `Install ASAP and rmt2atasm` step from [.github/workflows/release.yml](.github/workflows/release.yml) that failed on `HTTP 504` when downloading `rmt2atasm.exe` from GitHub Releases.

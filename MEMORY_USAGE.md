@@ -12,79 +12,117 @@ Dokument ten opisuje bieżący podział pamięci RAM komputera Atari 800 XL / 65
 
 ## Szczegółowa Tabela Zajętości Pamięci
 
+<!-- Sekcja generowana automatycznie przez scripts/check_memory.py z gen/game.lst, gen/game.lab i dziki_zgon.xex. Nie edytuj ręcznie. -->
+
 | Zakres adresów (Hex) | Rozmiar (Dec) | Nazwa / Symbol | Typ obszaru | Opis i zastosowanie |
 | :--- | :--- | :--- | :--- | :--- |
-| **`$0080` – `$0080`** | 1 B | `SRC_TMP` | Zero Page | Zmienna tymczasowa używana m.in. do transpozycji sprite'ów. |
-| **`$0081` – `$0081`** | 1 B | `GAME_STATE` | Zero Page | Bieżący stan maszyny stanów gry (0=Title, 1=Story, 2=Game, 3=GameOver). |
-| **`$0082` – `$0083`** | 2 B | `SRC_PTR` | Zero Page | Wskaźnik źródłowy dla depackera RLE (2 bajty). |
-| **`$0084` – `$0085`** | 2 B | `DST_PTR` | Zero Page | Wskaźnik docelowy dla depackera RLE (2 bajty). |
-| **`$0086` – `$0087`** | 2 B | `SCREEN_PTR` | Zero Page | Wskaźnik na dane obiektów aktualnego ekranu gry. |
-| **`$0088` – `$0089`** | 2 B | `TILE_PTR` | Zero Page | Wskaźnik na kafelki obiektu (World Builder). |
-| **`$008A` – `$008A`** | 1 B | `GAME_SCREEN_ID` | Zero Page | Globalny ID aktualnego ekranu mapy. |
-| **`$008B` – `$0091`** | 7 B | Zmienne renderera | Zero Page | Rejestry iteracyjne pętli renderującej (X, Y, W, H, CODE, TMP_X, TMP_Y). |
-| **`$0092` – `$0095`** | 4 B | Zmienne silnika | Zero Page | `FrameCounter`, `InputState_Joy`, `InputState_Trig`, `Engine_RequestStageAdvance`. |
-| **`$0096` – `$009A`** | 5 B | Zmienne aktorów | Zero Page | `PMG_PTR`, `ACTOR_TMP_X`, `ACTOR_TMP_Y`, `ACTOR_TMP_HEIGHT`. |
-| **`$009C` – `$00A1`** | 6 B | Zmienne ekranu/aktorów | Zero Page | `REQ_SCREEN_TRANSITION`, `NEW_SCREEN_ID`, `NEW_ACTOR_X/Y`, `CURRENT_ACTOR`. |
-| **`$00A2` – `$00A2`** | 1 B | `MSG_STATE` | Zero Page | Stan linii komunikatów (0=brak, 1=wyświetlanie, 2=1s do końca). |
-| **`$00A6` – `$00A6`** | 1 B | `IS_PORTAL_TRANSITION` | Zero Page | Flaga przejścia przez portal (0=zwykłe wyjście, 1=ekran podróży). |
-
-| **`$00CB` – `$00D4`** | 10 B | `PLAYER_ZP_BASE` | Zero Page | Wskaźniki i rejestry robocze 4-kanałowego odtwarzacza muzyki POKEY. |
-| **`$0200` – `$0201`** | 2 B | `VDSLST` | OS RAM | Wektor przerwania DLI (Display List Interrupt) w pamięci cieni OS. |
-| **`$0600` – `$1D35`** | 5942 B | `TitleScreen_Data` | Dane (ROM) | Skompresowany obrazek tytułowy (`title.rle`). |
-| **`$1D36` – `$1DCA`** | 149 B | `DzikizgonData` | Dane (Sprites) | Skompresowane RLE dane graficzne logo "Dziki Zgon". |
-| **`$1DCB` – `$1E2C`** | 98 B | `MoonData` | Dane (Sprites) | Skompresowane RLE dane graficzne księżyca. |
-| **`$1E2D` – `$1E2D`** | 1 B | — | **WOLNY RAM** | Bufor wolnego RAM-u w niskiej pamięci. |
-| **`$1FFD` – `$1FFF`** | 3 B | `start` (jump) | Kod programu | Jawny skok `jmp start` uruchamiający inicjalizację gry. |
-| **`$2000` – `$2007`** | 8 B | `disable_basic_loader` | INI Loader | Wyłączenie BASICa (obsługa INI na starcie xex). |
-| **`$2000` – `$202A`** | 43 B | `pmg.asm` | Kod programu | Wspólne procedury PMG (`pmg_clear_all`, `pmg_clear_range`). |
-| **`$202B` – `$363C`** | 5650 B | `rle.asm` | Kod programu | Wspólna procedura dekompresji RLE (`RLE_Depack`). |
-| **`$363D` – `$3B76`** | 1338 B | `title.asm` | Kod programu | Inicjalizacja, pętla ekranu tytułowego, kolory, DLI. |
-| **`$9D21` – `$9DC4`** | 164 B | `story.asm` | Kod programu | Logika i inicjalizacja ekranu opisu fabularnego (*Story*). |
-| **`$3B77` – `$3D4D`** | 471 B | `game.asm` | Kod programu | Logika gry właściwej (inicjalizacja, ruch gracza, mapa). |
-| **`$3D4E` – `$3E7F`** | 306 B | `main.asm` | Kod programu | Maszyna stanów, pętla główna, `system_init`, `advance_stage`. |
-| **`$3E80` – `$3FE7`** | 360 B | Display Lists | Display Lists | Skonsolidowane Display Listy gry ($3E80-$3FE7, dopasowane do strony 1 KB). |
-| **`$3FE8` – `$3FFF`** | 24 B | — | **WOLNY RAM** | Mały bufor wolnej pamięci przed buforem ekranu. |
-| **`$4000` – `$5E0F`** | 7696 B | `VRAM_ARENA` | VRAM / Bufor | Współdzielona arena wideo (title, game, gameover). |
-| **`$5E10` – `$5F4F`** | 320 B | `FOOTER_ADDR` | VRAM / Bufor | Tekst stopki tytułowej / tekst Story / tekst GameOver. |
-| **`$5F50` – `$5F73`** | 36 B | `secret_msg_buf` | RAM (Bufor) | Bufor roboczy na sklejony komunikat podniesienia secretu. |
+| **`$0600` – `$1D35`** | 5942 B | `title.rle` | Dane (Grafika) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$1D36` – `$1DCA`** | 149 B | `dziki-zgon.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$1DCB` – `$1E2C`** | 98 B | `moon.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$1E2D` – `$1E8A`** | 94 B | `title_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$1E8B` – `$1FB8`** | 302 B | `contents-story_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2000` – `$202A`** | 43 B | `pmg.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$202B` – `$2071`** | 71 B | `rle.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2072` – `$21D0`** | 351 B | `world_renderer.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$21D1` – `$2220`** | 80 B | `ACTOR_ACTIVE (+19)` | RAM (Bufor .ds) | Bufory runtime (.ds): ACTOR_ACTIVE, ACTOR_X, ACTOR_Y, ACTOR_Y_OLD, ACTOR_INTENT_X, ACTOR_INTENT_Y, ACTOR_DIR, ACTOR_ANIM_FRAME, ACTOR_ANIM_TIMER, ACTOR_ANIM_SPEED, ACTOR_PTRS_TABLE_LO, ACTOR_PTRS_TABLE_HI, ACTOR_ANIM_LIMITS_LO, ACTOR_ANIM_LIMITS_HI, ACTOR_HEIGHT, ACTOR_COLOR, ACTOR_STRATEGY, ACTOR_SPEED, ACTOR_PAUSE_TIMER, ACTOR_TYPE. |
+| **`$2221` – `$2221`** | 1 B | `actor.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2222` – `$225D`** | 60 B | `COLLISION_GRID` | RAM (Bufor .ds) | Bufory runtime (.ds): COLLISION_GRID. |
+| **`$225E` – `$22F4`** | 151 B | `engine_frame.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$22F5` – `$2321`** | 45 B | `engine_scheduler.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2322` – `$232E`** | 13 B | `input.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$232F` – `$244D`** | 287 B | `player.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$244E` – `$26FA`** | 685 B | `npc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$26FB` – `$28AE`** | 436 B | `collision.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$28AF` – `$2942`** | 148 B | `inventory.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2943` – `$2943`** | 1 B | `dialogue.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2944` – `$2944`** | 1 B | `quest.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2945` – `$2945`** | 1 B | `animation.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2946` – `$29DC`** | 151 B | `world.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$29DD` – `$2A72`** | 150 B | `audio.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2A73` – `$2C3C`** | 458 B | `render.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2C3D` – `$2C8C`** | 80 B | `rotated_chars_global.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2C8D` – `$2DB8`** | 300 B | `rotated_chars_proc.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$2DB9` – `$3076`** | 702 B | `animated_chars.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3077` – `$307B`** | 5 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$307C` – `$309F`** | 36 B | `msg_buf` | RAM (Bufor .ds) | Bufory runtime (.ds): msg_buf. |
+| **`$30A0` – `$3242`** | 419 B | `msg_line.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3243` – `$324B`** | 9 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$324C` – `$3271`** | 38 B | `INTERACTIVE_OBJ_COMPLETE` | RAM (Bufor .ds) | Bufory runtime (.ds): INTERACTIVE_OBJ_COMPLETE. |
+| **`$3272` – `$347E`** | 525 B | `iis.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$347F` – `$3482`** | 4 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3483` – `$34A8`** | 38 B | `SECRET_COLLECTED_FLAGS` | RAM (Bufor .ds) | Bufory runtime (.ds): SECRET_COLLECTED_FLAGS. |
+| **`$34A9` – `$35D3`** | 299 B | `secret_object.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$35D4` – `$3655`** | 130 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3656` – `$375B`** | 262 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$375C` – `$3973`** | 536 B | `title_colors.asm` | Dane (Tabele) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3974` – `$397A`** | 7 B | `title.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$397B` – `$397D`** | 3 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$397E` – `$3986`** | 9 B | `GAME_PALETTE` | RAM (Bufor .ds) | Bufory runtime (.ds): GAME_PALETTE. |
+| **`$3987` – `$3E29`** | 1187 B | `game.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3E80` – `$3E85`** | 6 B | `title_displaylist.asm` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3E86` – `$3EEA`** | 101 B | `REPT` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3EEB` – `$3EED`** | 3 B | `title_displaylist.asm` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3EEE` – `$3F46`** | 89 B | `REPT` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3F47` – `$3F74`** | 46 B | `title_displaylist.asm` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3F75` – `$3F7F`** | 11 B | `REPT` | Display Lists | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$3F80` – `$3F87`** | 8 B | `main.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$4000` – `$5E0F`** | 7696 B | `VRAM_ARENA` | VRAM / Bufor | Współdzielona arena wideo (title, game, gameover, travel). |
+| **`$5E10` – `$5F4F`** | 320 B | `FOOTER_ADDR` | RAM (Bufor .ds) | Bufory runtime (.ds): FOOTER_ADDR. |
+| **`$5F50` – `$5F73`** | 36 B | `SECRET_MSG_BUF` | RAM (Bufor) | Bufor roboczy na sklejony komunikat podniesienia sekretu. |
 | **`$5F74` – `$5FEB`** | 120 B | `ICON_ADDR` | RAM (Bufor) | Bufor nagłówka z ikonami dla ekranów tekstowych. |
-| **`$5FEC` – `$5FFF`** | 20 B | — | **WOLNY RAM** | Pozostały wolny RAM przed własną czcionką. |
-| **`$6000` – `$63FF`** | 1024 B | `font.asm` | Dane (Charset) | Główna czcionka gry (interfejs). Wskazywana przez `CHBASE = $60`. |
-| **`$6400` – `$67FF`** | 1024 B | `game_font.asm` | Dane (Charset) | Czcionka graficzna do rysowania planszy w ANTIC 5. |
-| **`$6800` – `$89A7`** | 8616 B | `World Builder Data` | Dane (World) | Tabele świata (obiekty, ekrany, wyjścia). |
-| **`$9389` – `$9D20`** | 2456 B | `all_gameover_texts` | Dane (Teksty) | Teksty komunikatów wygranej i przegranej. |
-| **`$6800` – `$89A7`** | 8616 B | — | **WOLNY RAM** | Wolna pamięć RAM w bloku `$6800–$9FFF`. |
-| **`$1E2E` – `$1F8B`** | 350 B | `all_texts` | Dane (Teksty) | Skompresowane tekstualne zasoby gry (title, story). |
-| **`$917F` – `$9388`** | 522 B | `secret_objects.asm` | Dane (World) | Obiekty sekretów na planszach. |
-| **`$A000` – `$A7FF`** | 2048 B | `PMG` | Pamięć PMG | Pamięć Player/Missile Graphics (M0-M3, P0-P3). |
-| **`$A800` – `$AB6F`** | 880 B | `audio_player.asm` | Kod (Odtwarzacz) | 4-kanałowy relokowalny odtwarzacz muzyki POKEY. |
-| **`$AB70` – `$B14D`** | 1502 B | `music_title.asm` | Dane (Muzyka) | Moduł muzyczny ekranu tytułowego (Tajemnica Starego Zamku). |
-| **`$B14E` – `$B2EC`** | 415 B | `music_intro.asm` | Dane (Muzyka) | Moduł muzyczny ekranu fabularnego (Karczma pod Kwiczącym Dzikiem). |
-| **`$B2ED` – `$B4D2`** | 486 B | `music_gameover_failure.asm` | Dane (Muzyka) | Moduł muzyczny ekranu Game Over Porażka. |
-| **`$B4D3` – `$B668`** | 406 B | `music_gameover_success.asm` | Dane (Muzyka) | Moduł muzyczny ekranu Game Over Sukces. |
-| **`$B669` – `$B8E5`** | 637 B | `music_travel.asm` | Dane (Muzyka) | Moduł muzyczny ekranu podróży. |
-| **`$B8E6` – `$B991`** | 172 B | `audio.asm` | Kod programu | Sterownik odtwarzacza muzyki dla scen. |
-| **`$B99D` – `$BA72`** | 214 B | `gameover.asm` | Kod programu | Logika i sterowanie ekranu końca gry (GameOver). |
-| **`$BA73` – `$BB24`** | 178 B | `travel_screen.asm` | Kod programu | Logika i renderowanie ekranu podróży. |
-| **`$BB25` – `$BCA8`** | 388 B | `sprites` | Dane (Sprites) | Klatki sprite'ów postaci (Gerwalt + przeciwnicy). |
-| **`$89A8` – `$917E`** | 2007 B | `interactive_objects.asm` | Dane (World) | Obiekty interaktywne na planszach. |
+| **`$6000` – `$63FF`** | 1024 B | `font.asm` | Dane (Charset) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$6400` – `$67FF`** | 1024 B | `game_font.asm` | Dane (Charset) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$6800` – `$70DF`** | 2272 B | `objects.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$70E0` – `$71C7`** | 232 B | `regions.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$71C8` – `$890F`** | 5960 B | `screens.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$8910` – `$89A7`** | 152 B | `exits.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$89A8` – `$917E`** | 2007 B | `interactive_objects.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$917F` – `$9388`** | 522 B | `secret_objects.asm` | Dane (World) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9389` – `$94AF`** | 295 B | `contents-gameover-fail_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$94B0` – `$95CE`** | 287 B | `contents-gameover-success_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$95CF` – `$96C8`** | 250 B | `contents-travel-JAR_WIECZNEJ_ZGAGI_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$96C9` – `$97C5`** | 253 B | `contents-travel-LAS_PIJANEGO_ZAJACA_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$97C6` – `$98EF`** | 298 B | `contents-travel-OLD_WYZIMA_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$98F0` – `$9A01`** | 274 B | `contents-travel-SAMOTNIA_MISTRZA_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9A02` – `$9B2C`** | 299 B | `contents-travel-WHITE_FIELD_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9D20` – `$9D45`** | 38 B | `header-story_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9D46` – `$9D56`** | 17 B | `header-gameover-fail_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9D57` – `$9E0B`** | 181 B | `header-gameover-success_text.asm` | Dane (Teksty) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9E0C` – `$9E70`** | 101 B | `text_headers.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$9E71` – `$9F15`** | 165 B | `story.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$A000` – `$A7FF`** | 2048 B | `PMG` | Pamięć PMG | Player/Missile Graphics (PMBASE=$A0, rozdzielczość jednoliniowa). |
+| **`$A800` – `$AB6F`** | 880 B | `player.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$AB70` – `$B082`** | 1299 B | `music_title.asm` | Dane (Muzyka) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B083` – `$B221`** | 415 B | `music_intro.asm` | Dane (Muzyka) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B222` – `$B407`** | 486 B | `music_gameover_failure.asm` | Dane (Muzyka) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B408` – `$B59D`** | 406 B | `music_gameover_success.asm` | Dane (Muzyka) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B59E` – `$B81A`** | 637 B | `music_travel.asm` | Dane (Muzyka) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B81B` – `$B8C6`** | 172 B | `audio.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B8C7` – `$B9A7`** | 225 B | `gameover.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$B9A8` – `$BA59`** | 178 B | `travel_screen.asm` | Kod programu | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$BA5A` – `$BCE1`** | 648 B | `gerwalt-color.sprite.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$BCE2` – `$BCFD`** | 28 B | `bazyliszek.sprite.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$BCFE` – `$BD21`** | 36 B | `kikimora.sprite.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$BD22` – `$BD41`** | 32 B | `strzyga.sprite.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
+| **`$BD42` – `$BD85`** | 68 B | `sukkub.sprite.asm` | Dane (Sprites) | Bajty wyemitowane przez ten plik źródłowy. |
 
 ---
 
 ## Analiza Wolnej Pamięci RAM
 
-Dostępne wolne obszary RAM (zgodne z tabelą powyżej):
+<!-- Sekcja generowana automatycznie przez scripts/check_memory.py z gen/game.lst, gen/game.lab i dziki_zgon.xex. Nie edytuj ręcznie. -->
 
-1.  **`$1F2D` – `$1FFF` (211 B)**: Wolny bufor w niskiej pamięci za sprite'ami księżyca.
-2.  **`$3DA0` – `$3E7F` (224 B)**: Wolny bufor w dolnym RAM-ie przed Display Listami.
-3.  **`$3FE8` – `$3FFF` (24 B)**: Mały bufor pomiędzy Display Listami a areną VRAM.
-4.  **`$5F50` – `$5FFF` (176 B)**: Wolny bufor przed czcionkami.
-5.  **`$84F4` – `$8FFF` (2 828 B)** & **`$9ED8` – `$9FFF` (296 B)**: **Obszar wolnej pamięci RAM** w bloku `$8000–$9FFF` dostępny na rozbudowę danych świata, logiki i ekranów.
-6.  **`$B715` – `$B80A` (246 B)**: Wolny obszar za modułami audio przed procedurami gry pod ROM-em BASIC.
-7.  **`$BB11` – `$BFFF` (1 263 B)**: Wolna pamięć pod ROM-em BASIC-a za sprite'ami postaci.
+Wolne obszary RAM w zakresie `$0600`–`$BFFF` po odjęciu segmentów XEX, buforów `.ds` i stałych obszarów runtime (arena VRAM, stopka, PMG):
 
-Łącznie czysty  bezpośrednio dostępny wolny RAM w tej chwili to **1 834 B**.
+1.  **`$1FB9` – `$1FFF` (71 B)**: wolny RAM.
+2.  **`$3E2A` – `$3E7F` (86 B)**: wolny RAM.
+3.  **`$3F88` – `$3FFF` (120 B)**: wolny RAM.
+4.  **`$5FEC` – `$5FFF` (20 B)**: mały bufor wyrównania.
+5.  **`$9B2D` – `$9D1F` (499 B)**: wolny RAM.
+6.  **`$9F16` – `$9FFF` (234 B)**: wolny RAM.
+7.  **`$BD86` – `$BFFF` (634 B)**: wolny RAM.
 
+Łącznie czysty, bezpośrednio dostępny wolny RAM w tej chwili to **1 664 B**.
 
 ---
 

@@ -37,15 +37,44 @@ def _patched_subprocess_run(cmd, *args, **kwargs):
 subprocess.run = _patched_subprocess_run
 
 
-def pytest_ignore_collect(collection_path, config):
-    """Gracefully ignore PySide6 GUI tests if Qt native system libraries are missing."""
-    path_str = str(collection_path)
-    if "studio" in path_str or "live_region_view" in path_str:
+_QT_ERROR: str | None = None
+_QT_CHECKED = False
+_IGNORED_GUI_TESTS: set[str] = set()
+
+
+def _qt_available() -> bool:
+    global _QT_ERROR, _QT_CHECKED
+    if not _QT_CHECKED:
+        _QT_CHECKED = True
         try:
             import PySide6.QtWidgets  # noqa: F401
             app = PySide6.QtWidgets.QApplication.instance()
             if app is None:
                 app = PySide6.QtWidgets.QApplication(["test", "-platform", "offscreen"])
-        except Exception:
+        except Exception as exc:  # missing native Qt libraries (e.g. libEGL)
+            _QT_ERROR = f"{type(exc).__name__}: {exc}"
+    return _QT_ERROR is None
+
+
+def pytest_ignore_collect(collection_path, config):
+    """Ignore PySide6 GUI tests if Qt native system libraries are missing.
+
+    Ignored files are reported in the terminal summary so the drop in the
+    test count is visible instead of silent.
+    """
+    path_str = str(collection_path)
+    if ("studio" in path_str or "live_region_view" in path_str) and collection_path.suffix == ".py":
+        if not _qt_available():
+            _IGNORED_GUI_TESTS.add(collection_path.name)
             return True
     return False
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    if _IGNORED_GUI_TESTS:
+        terminalreporter.write_sep(
+            "-", f"POMINIETO {len(_IGNORED_GUI_TESTS)} plikow testow GUI (Qt niedostepne)", yellow=True
+        )
+        terminalreporter.write_line(f"Powod: {_QT_ERROR}")
+        for name in sorted(_IGNORED_GUI_TESTS):
+            terminalreporter.write_line(f"  - {name}")
