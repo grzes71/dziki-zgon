@@ -102,9 +102,13 @@ STAGE_COUNT = * - stage_order
 ; ===================================================================
 system_init
     cld                     ; clear decimal mode (po resecie D może być nieznany!)
-    sei                     ; blokada IRQ
+    sei                     ; blokada IRQ (nie jest później zdejmowana - patrz niżej)
+    ; UWAGA: przy zamaskowanych IRQ (flaga I) OS pomija etap 2 VBLANK, więc NIE kopiuje
+    ; rejestrów cieni do sprzętu. W grze robi to ręcznie Engine_FrameHandler, a pozostałe
+    ; sceny zapisują rejestry sprzętowe bezpośrednio. Tego kopiowania nie wolno usuwać
+    ; jako "redundantnego".
     lda #0
-    sta $42                 ; Wyczyść flagę CRITIC, aby upewnić się, że OS VBLANK kopiuje cienie!
+    sta $42                 ; CRITIC = 0
     sta IRQEN               ; wyłącz przerwania POKEY
     sta DMACTL              ; wyłącz DMA na czas konfiguracji
     sta SDMCTL              ; zresetuj też cień DMACTL

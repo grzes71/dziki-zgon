@@ -34,6 +34,8 @@ endif
 ASM_MAIN    := main.asm
 XEX_OUT     := dziki_zgon.xex
 GEN_DIR     := gen
+# Tworzy katalog gen/ bez błędu, gdy już istnieje (działa w cmd i w sh)
+ENSURE_GEN_DIR = @$(PYTHON) -c "import os; os.makedirs('$(GEN_DIR)', exist_ok=True)"
 
 BG_PREFIX   := title
 BG_IMG      := img/$(BG_PREFIX).png
@@ -132,18 +134,18 @@ texts: $(GEN_DIR)/all_texts.asm
 
 $(GEN_DIR)/all_texts.asm: $(TEXTS_ASM) scripts/gen_texts_list.py
 	@echo "=== Generowanie $@ ==="
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	$(PYTHON) scripts/gen_texts_list.py $@ $(TEXTS_ASM)
 
 $(GEN_DIR)/%_text.asm: texts/%.txt scripts/rle_compress_text.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	$(PYTHON) scripts/rle_compress_text.py -i $< -o $@
 
 # Generowanie tła (bin + colors + display list)
 bg: $(BG_BIN)
 
 $(BG_BIN): $(BG_IMG) scripts/img2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(BG_IMG) → $(BG_PREFIX).* ==="
 	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(BG_IMG) 2 --all -o $(BG_PREFIX) --footer 0x5E10 --screen-base 0x4000 -c rle
 
@@ -151,17 +153,17 @@ $(BG_BIN): $(BG_IMG) scripts/img2asm.py
 sprites: $(MOON_ASM) $(TITLE_ASM) $(SPRITES_ASM)
 
 $(GEN_DIR)/%.sprite.asm: $(SPRITES_JSON_DIR)/%.sprite.json scripts/sprite2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Generowanie asemblera z duszka: $< ==="
 	$(PYTHON) scripts/sprite2asm.py -i $< -o $@
 
 $(MOON_ASM): $(MOON_IMG) scripts/img2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(MOON_IMG) → $(MOON_ASM) ==="
 	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(MOON_IMG) 1 --asm -o moon.asm -l 4 -c rle
 
 $(TITLE_ASM): $(TITLE_IMG) scripts/img2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(TITLE_IMG) → $(TITLE_ASM) ==="
 	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(TITLE_IMG) 1 --asm -o dziki-zgon.asm -l 5 -c rle
 
@@ -169,22 +171,22 @@ $(TITLE_ASM): $(TITLE_IMG) scripts/img2asm.py
 fonts: $(FONT_ASM) $(GAME_FONT_ASM) $(ANIM_CHARS_ASM) $(ROT_CHARS_GLOBAL_ASM) $(ROT_CHARS_PROC_ASM)
 
 $(FONT_ASM): $(FONT_FNT) scripts/fnt2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(FONT_FNT) → $(FONT_ASM) ==="
 	$(PYTHON) scripts/fnt2asm.py -i $(FONT_FNT) -o $@ -l FontData
 
 $(GAME_FONT_ASM): $(GAME_FONT_FNT) scripts/fnt2asm.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(GAME_FONT_FNT) → $(GAME_FONT_ASM) ==="
 	$(PYTHON) scripts/fnt2asm.py -i $(GAME_FONT_FNT) -o $@ -l GameFontData
 
 $(ROT_CHARS_GLOBAL_ASM) $(ROT_CHARS_PROC_ASM): $(ROT_CHARS_JSON) scripts/gen_rotated_charset.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(ROT_CHARS_JSON) → rotated_chars ==="
 	$(PYTHON) scripts/gen_rotated_charset.py -i $(ROT_CHARS_JSON) -g $(ROT_CHARS_GLOBAL_ASM) -p $(ROT_CHARS_PROC_ASM)
 
 $(ANIM_CHARS_ASM): $(ANIM_CHARS_JSON) $(ROT_CHARS_JSON) scripts/gen_animated_charset.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(ANIM_CHARS_JSON) → $(ANIM_CHARS_ASM) ==="
 	$(PYTHON) scripts/gen_animated_charset.py -i $(ANIM_CHARS_JSON) -o $@
 
@@ -192,27 +194,27 @@ $(ANIM_CHARS_ASM): $(ANIM_CHARS_JSON) $(ROT_CHARS_JSON) scripts/gen_animated_cha
 music: $(ALL_MUSIC_ASM)
 
 $(MUSIC_TITLE_ASM): $(MUSIC_TITLE_DSL) scripts/compile_music.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Kompilacja muzyki Title ($< → $@) ==="
 	$(PYTHON) scripts/compile_music.py -i $< -o $@ -l music_title_data
 
 $(MUSIC_INTRO_ASM): $(MUSIC_INTRO_JSON) scripts/compile_music.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Kompilacja muzyki Intro ($< → $@) ==="
 	$(PYTHON) scripts/compile_music.py -i $< -o $@ -l music_intro_data
 
 $(MUSIC_GAMEOVER_FAIL_ASM): $(MUSIC_GAMEOVER_FAIL_JSON) scripts/compile_music.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Kompilacja muzyki GameOver Failure ($< → $@) ==="
 	$(PYTHON) scripts/compile_music.py -i $< -o $@ -l music_gameover_failure_data
 
 $(MUSIC_GAMEOVER_SUCC_ASM): $(MUSIC_GAMEOVER_SUCC_JSON) scripts/compile_music.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Kompilacja muzyki GameOver Success ($< → $@) ==="
 	$(PYTHON) scripts/compile_music.py -i $< -o $@ -l music_gameover_success_data
 
 $(MUSIC_TRAVEL_ASM): $(MUSIC_TRAVEL_JSON) scripts/compile_music.py
-	-@mkdir $(GEN_DIR)
+	$(ENSURE_GEN_DIR)
 	@echo "=== Kompilacja muzyki Travel ($< → $@) ==="
 	$(PYTHON) scripts/compile_music.py -i $< -o $@ -l music_travel_data
 

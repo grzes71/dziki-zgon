@@ -21,7 +21,16 @@ import re
 import struct
 import sys
 from pathlib import Path
-from typing import List, Tuple, Dict, Any, Optional
+from typing import List, Tuple, Dict, Any, Optional, Union
+
+try:  # imported as package module (tests: scripts.check_memory)
+    from scripts.memory_layout import (
+        Region, free_gaps, loaded_segments, overlaps, parse_listing, runtime_regions,
+    )
+except ImportError:  # executed directly: python scripts/check_memory.py
+    from memory_layout import (  # type: ignore[no-redef]
+        Region, free_gaps, loaded_segments, overlaps, parse_listing, runtime_regions,
+    )
 
 ROW_RE = re.compile(r"\$([0-9A-Fa-f]{4}).*?\$([0-9A-Fa-f]{4})")
 SIZE_RE = re.compile(r"(\d+)")
@@ -181,74 +190,128 @@ def check_display_lists(symbols: Dict[str, int]) -> List[str]:
     return errors
 
 
+TABLE_HEADING = "## Szczegółowa Tabela Zajętości Pamięci"
+FREE_HEADING = "## Analiza Wolnej Pamięci RAM"
+AUTO_NOTE = (
+    "<!-- Sekcja generowana automatycznie przez scripts/check_memory.py z gen/game.lst, "
+    "gen/game.lab i dziki_zgon.xex. Nie edytuj ręcznie. -->"
+)
+
+
+def build_layout(
+    segments: List[Tuple[int, int, int]],
+    symbols: Dict[str, int],
+    lst_path: Optional[Path],
+) -> Tuple[List[Region], List[Region], List[Region], List[Tuple[int, int, int]]]:
+    """Return (module_runs, ds_regions, runtime_regions, free_gaps)."""
+    runs: List[Region] = []
+    ds: List[Region] = []
+    if lst_path and lst_path.is_file():
+        runs, ds = parse_listing(lst_path, symbols, segments)
+    rt = runtime_regions(symbols)
+    occupied = loaded_segments(segments) + [(r.start, r.end) for r in ds] + [(r.start, r.end) for r in rt]
+    return runs, ds, rt, free_gaps(occupied)
+
+
+def check_ds_collisions(segments: List[Tuple[int, int, int]], ds: List[Region], rt: List[Region]) -> List[str]:
+    """Loaded XEX data must never overlap .ds buffers or fixed runtime regions
+    (except the VRAM arena, which deliberately holds title graphics at load time)."""
+    errors: List[str] = []
+    for s, e in loaded_segments(segments):
+        for r in ds + [r for r in rt if r.name not in ("VRAM_ARENA",)]:
+            if overlaps((s, e), (r.start, r.end)):
+                errors.append(
+                    f"Segment ${s:04X}-${e:04X} overlaps runtime buffer {r.name} "
+                    f"(${r.start:04X}-${r.end:04X})!"
+                )
+    return errors
+
+
+def _row(start: int, end: int, size: int, symbol: str, kind: str, desc: str) -> str:
+    return f"| **`${start:04X}` – `${end:04X}`** | {size} B | `{symbol}` | {kind} | {desc} |"
+
+
+def render_memory_table(runs: List[Region], ds: List[Region], rt: List[Region]) -> str:
+    rows = []
+    for r in runs:
+        rows.append((r.start, _row(r.start, r.end, r.size, r.name, r.kind, "Bajty wyemitowane przez ten plik źródłowy.")))
+    ds_starts = {r.start for r in ds}
+    for r in ds + [r for r in rt if r.start not in ds_starts]:
+        rows.append((r.start, _row(r.start, r.end, r.size, r.name, r.kind, r.description)))
+    rows.sort(key=lambda t: t[0])
+    lines = [
+        AUTO_NOTE,
+        "",
+        "| Zakres adresów (Hex) | Rozmiar (Dec) | Nazwa / Symbol | Typ obszaru | Opis i zastosowanie |",
+        "| :--- | :--- | :--- | :--- | :--- |",
+    ]
+    lines += [r for _, r in rows]
+    return "\n".join(lines)
+
+
+def render_free_section(gaps: List[Tuple[int, int, int]]) -> str:
+    lines = [
+        AUTO_NOTE,
+        "",
+        "Wolne obszary RAM w zakresie `$0600`–`$BFFF` po odjęciu segmentów XEX, buforów `.ds` "
+        "i stałych obszarów runtime (arena VRAM, stopka, PMG):",
+        "",
+    ]
+    for i, (s, e, sz) in enumerate(gaps, 1):
+        note = "mały bufor wyrównania" if sz < 32 else "wolny RAM"
+        lines.append(f"{i}.  **`${s:04X}` – `${e:04X}` ({sz} B)**: {note}.")
+    total = sum(sz for _, _, sz in gaps)
+    lines += [
+        "",
+        "Łącznie czysty, bezpośrednio dostępny wolny RAM w tej chwili to **"
+        + f"{total:,}".replace(",", " ") + " B**.",
+    ]
+    return "\n".join(lines)
+
+
+def _replace_section(content: str, heading: str, body: str) -> str:
+    pattern = re.compile(re.escape(heading) + r"\s*\n.*?(?=\n---\s*\n|\n## |\Z)", re.DOTALL)
+    new = f"{heading}\n\n{body}\n"
+    if pattern.search(content):
+        return pattern.sub(lambda _m: new, content, count=1)
+    return content.rstrip() + "\n\n---\n\n" + new
+
+
 def update_memory_usage_md(
     md_file: Path,
-    segments: List[Tuple[int, int, int]],
-    symbols: Dict[str, int]
+    runs: List[Region],
+    ds: List[Region],
+    rt: List[Region],
+    gaps: List[Tuple[int, int, int]],
 ) -> None:
-    """Synchronize MEMORY_USAGE.md summary with current binary segment data."""
+    """Regenerate the memory table and free RAM sections of MEMORY_USAGE.md."""
     if not md_file.is_file():
         return
-
-    # Calculate actual free gaps in User RAM ($2000-$BFFF)
-    user_segs = [s for s in segments if s[0] not in (0x02E0, 0x02E2)]
-    # Filter out initial small init loader at 0x2000 if it was replaced
-    filtered_segs: List[Tuple[int, int]] = []
-    for s, e, sz in sorted(user_segs, key=lambda x: x[0]):
-        if s == 0x2000 and sz <= 16:
-            continue
-        filtered_segs.append((s, e))
-
-    # Also account for runtime VRAM ($4000-$5FFF) and PMG ($A000-$A7FF)
-    filtered_segs.append((0x4000, 0x5FFF))
-    filtered_segs.append((0xA000, 0xA7FF))
-    filtered_segs.sort(key=lambda x: x[0])
-
-    # Merge overlapping or touching ranges
-    merged: List[Tuple[int, int]] = []
-    for s, e in filtered_segs:
-        if not merged:
-            merged.append((s, e))
-        else:
-            prev_s, prev_e = merged[-1]
-            if s <= prev_e + 1:
-                merged[-1] = (prev_s, max(prev_e, e))
-            else:
-                merged.append((s, e))
-
-    # Compute free gaps between $2000 and $BFFF
-    free_gaps: List[Tuple[int, int, int]] = []
-    curr = 0x2000
-    for s, e in merged:
-        if s > curr:
-            free_gaps.append((curr, s - 1, s - curr))
-        curr = max(curr, e + 1)
-    if curr <= 0xBFFF:
-        free_gaps.append((curr, 0xBFFF, 0xBFFF - curr + 1))
-
-    total_free = sum(sz for _, _, sz in free_gaps)
-
-    # Update summary line in markdown
     content = md_file.read_text(encoding="utf-8")
-    summary_re = re.compile(r"Łącznie .*?wolny RAM.*?to \*\*([0-9\s]+) B\*\*\.")
-    new_str = f"Łącznie czysty, bezpośrednio dostępny wolny RAM w tej chwili to **{total_free:,} B**.".replace(",", " ")
-
-    if summary_re.search(content):
-        new_content = summary_re.sub(new_str, content)
-        if new_content != content:
-            md_file.write_text(new_content, encoding="utf-8")
-            print(f"Updated {md_file.name} (Total free RAM: {total_free:,} B)".replace(",", " "))
+    new_content = content
+    if runs:
+        new_content = _replace_section(new_content, TABLE_HEADING, render_memory_table(runs, ds, rt))
+    new_content = _replace_section(new_content, FREE_HEADING, render_free_section(gaps))
+    if new_content != content:
+        md_file.write_text(new_content, encoding="utf-8")
+        total = sum(sz for _, _, sz in gaps)
+        print(f"Updated {md_file.name} (Total free RAM: {total:,} B)".replace(",", " "))
 
 
 def check_memory(
     xex_path: Union[str, Path],
     lab_path: Optional[Union[str, Path]] = None,
     md_path: Optional[Union[str, Path]] = None,
+    lst_path: Optional[Union[str, Path]] = None,
 ) -> int:
     """Main verification routine."""
     xex_path = Path(xex_path)
     lab_path = Path(lab_path) if lab_path else None
     md_path = Path(md_path) if md_path else None
+    if lst_path:
+        lst_path = Path(lst_path)
+    elif lab_path:
+        lst_path = lab_path.with_suffix(".lst")
 
     if not xex_path.is_file():
         print(f"Error: XEX file '{xex_path}' not found.", file=sys.stderr)
@@ -297,6 +360,10 @@ def check_memory(
         dlist_errors = check_display_lists(symbols)
         errors.extend(dlist_errors)
 
+    # Runtime buffers (.ds) and fixed runtime regions must stay clear of loaded data
+    runs, ds_regions, rt_regions, gaps = build_layout(segments, symbols, lst_path)
+    errors.extend(check_ds_collisions(segments, ds_regions, rt_regions))
+
     # Headroom report
     # User RAM available: $0000-$BFFF (minus OS low RAM $0000-$07FF, VRAM arena $4000-$5FFF, and PMG $A000-$A7FF)
     print("-" * 70)
@@ -320,11 +387,18 @@ def check_memory(
         if a_headroom < 0:
             errors.append(f"Audio/Sprites block exceeds $BFFF into OS ROM by {-a_headroom} bytes!")
 
+    if ds_regions:
+        ds_total = sum(r.size for r in ds_regions)
+        print(f"Runtime .ds buffers outside XEX segments: {len(ds_regions)} blocks, {ds_total} B")
+    elif lst_path is None or not lst_path.is_file():
+        print("Warning: no MADS listing found; .ds buffers are not excluded from free RAM.")
+    total_free = sum(sz for _, _, sz in gaps)
+    print(f"Free RAM ($0600-$BFFF; excluding .ds and runtime buffers): {total_free:,} B".replace(",", " "))
     print("=" * 70)
 
     # Update MEMORY_USAGE.md if provided
     if md_path and md_path.is_file():
-        update_memory_usage_md(md_path, segments, symbols)
+        update_memory_usage_md(md_path, runs, ds_regions, rt_regions, gaps)
 
     if errors:
         print("\nCRITICAL MEMORY MAP VALIDATION ERRORS DETECTED:", file=sys.stderr)
@@ -346,6 +420,7 @@ def main() -> int:
     parser.add_argument("--lab", type=Path, help="Path to MADS .lab file")
     parser.add_argument("--md", type=Path, help="Path to MEMORY_USAGE.md")
     parser.add_argument("--xex", type=Path, help="Path to .xex binary")
+    parser.add_argument("--lst", type=Path, help="Path to MADS listing (default: .lab with .lst suffix)")
 
     parsed = parser.parse_args()
 
@@ -386,7 +461,7 @@ def main() -> int:
         if cand_md.is_file():
             md_path = cand_md
 
-    return check_memory(xex_path, lab_path=lab_path, md_path=md_path)
+    return check_memory(xex_path, lab_path=lab_path, md_path=md_path, lst_path=parsed.lst)
 
 
 if __name__ == "__main__":
