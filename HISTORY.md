@@ -2,6 +2,13 @@
 
 <!-- AGENT INSTRUCTIONS: Prepend new entries directly below this comment using format '## [YYYY-MM-DD] - [Brief Title]'. Never replace existing entries. Use relative paths. -->
 
+## [2026-12-19] - Run-Encoded Screen Objects
+
+- [world_builder/asm_generator.py](world_builder/asm_generator.py): `encode_screen_objects` merges consecutive identical objects placed at a constant step (right or down, step ≤ 7 half-cells, ≤ 16 objects) into one 3-byte run entry `code, packed_xy | $80, param`; single objects stay 2 bytes. `packed_xy` is now `y_half * 20 + x_half`, which frees bit 7 for the run flag. YAML order is preserved, so overlapping objects draw exactly as before. The screen count byte now counts entries.
+- [lib/world_renderer.asm](lib/world_renderer.asm): `build_screen` decodes `packed_xy` with a divide-by-20 loop and repeats the object for runs (secret skip and collision marking still apply to every copy). `SCREEN_PTR` ends on the last object byte as before, so `Load_Screen_Enemies` is unchanged.
+- Sizes: `screens.asm` 5 960 → 4 932 B, `world_renderer.asm` 352 → 441 B. Free RAM 5 573 → **6 512 B** (+939 B).
+- Tests: new [tests/test_screen_render_reference.py](tests/test_screen_render_reference.py) draws all 38 real screens in the full game binary and compares VRAM with a reference rendering of the YAML; new run tests in [tests/test_world_renderer.py](tests/test_world_renderer.py) (horizontal, vertical, collected secret inside a run) and [tests/test_world_builder.py](tests/test_world_builder.py) (encoder). Checked against the previous build: VRAM, collision grid and actor state identical on all screens, with and without collected secrets.
+
 ## [2026-12-19] - Compact Interactive/Secret Object Tables and Build-Time Message Encoding
 
 - [world_builder/asm_generator.py](world_builder/asm_generator.py): interactive and secret objects are now stored per slot instead of per screen. New `INTERACTIVE_OBJ_SLOT` / `SECRET_OBJ_SLOT` (indexed by ScreenId, `$FF` = none) plus `INTERACTIVE_OBJ_COUNT` / `SECRET_OBJ_COUNT`; all other `INTERACTIVE_OBJ_*` / `SECRET_OBJ_*` tables are slot-indexed. `*_PRESENT` tables removed.

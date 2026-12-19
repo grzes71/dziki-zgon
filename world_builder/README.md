@@ -132,7 +132,7 @@ Zgodnie z konwencją narzędzie produkuje wynik swojej walidacji do określonego
 
 1. **`objects.asm`**: Zawiera rozpakowane na tablice *SoA* (Structure of Arrays) wymiary obiektów (`OBJ_SIZE`), ich atrybuty fizyczne (`OBJ_FLAGS`) oraz wektory na adresy poszczególnych kafli mapowania znaków (`OBJ_TILES_LO/HI`).
 2. **`regions.asm`**: Definicje offsetów identyfikujących globalne zasoby mapy ułożonych względem nazw.
-3. **`screens.asm`**: Wyliczone tablice wskaźników LO/HI (`SCREEN_POINTERS`) z danymi dla wszystkich ekranów, zawierające rozliczenie każdego postawionego obiektu.
+3. **`screens.asm`**: Wyliczone tablice wskaźników LO/HI (`SCREEN_POINTERS`) z danymi dla wszystkich ekranów, zawierające rozliczenie każdego postawionego obiektu. Każdy wpis to pojedynczy obiekt (`kod, packed_xy`, gdzie `packed_xy = (y/2) * 20 + x/2`) albo seria takich samych obiektów w równych odstępach (`kod, packed_xy | $80, param`, gdzie `param = pionowo << 7 | krok << 4 | (liczba - 1)`, krok w połówkach komórek, maks. 16 obiektów). Serie są wykrywane automatycznie z kolejnych obiektów w YAML, kolejność rysowania się nie zmienia.
 4. **`exits.asm`**: Powiązania nawigacyjne. Tablice o długości liczby ekranów informujące silnik, jaki kod ma zostać wywołany (lub ignorowany) po przekroczeniu przez gracza granic północ, południe, zachód, wschód.
 5. **`world.inc`**: Zbiór stałych w formacie `.equ`, udostępniający środowisku globalną zmienną `START_SCREEN_ID` informującą `main.asm` gdzie umieścić gracza przy init.
 

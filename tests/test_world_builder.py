@@ -210,3 +210,36 @@ def test_project_manager_remove_region(happy_path_world):
     # Attempt to remove non-existent region
     assert pm.remove_region("NON_EXISTENT") is False
 
+
+
+def test_encode_screen_objects_runs_and_order():
+    from world_builder.asm_generator import encode_screen_objects, pack_xy
+    objs = [
+        (5, 10, 0, "WAVES"), (5, 11, 0, "WAVES"), (5, 12, 0, "WAVES"),  # seria w prawo
+        (7, 4, 2, "TREE"),                                             # pojedynczy
+        (3, 0, 1, "COL"), (3, 0, 3, "COL"),                            # seria w dół co 2
+        (5, 13, 0, "WAVES"),                                           # nie łączy się (kolejność!)
+    ]
+    entries = [e["bytes"] for e in encode_screen_objects(objs)]
+    assert entries == [
+        [5, 0x80 | pack_xy(10, 0), (1 << 4) | 2],
+        [7, pack_xy(4, 2)],
+        [3, 0x80 | pack_xy(0, 1), 0x80 | (2 << 4) | 1],
+        [5, pack_xy(13, 0)],
+    ]
+
+
+def test_encode_screen_objects_splits_long_runs():
+    from world_builder.asm_generator import encode_screen_objects
+    objs = [(1, x, 0, "W") for x in range(20)]
+    entries = [e["bytes"] for e in encode_screen_objects(objs)]
+    assert entries[0][2] & 0x0F == 15 and len(entries) == 2
+    assert entries[1][2] & 0x0F == 3
+
+
+def test_pack_xy_rejects_out_of_screen():
+    from world_builder.asm_generator import pack_xy
+    with pytest.raises(ValueError):
+        pack_xy(20, 0)
+    with pytest.raises(ValueError):
+        pack_xy(0, 6)

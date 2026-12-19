@@ -35,11 +35,11 @@ row_offsets_hi
     sta SCREEN_PTR+1
 
     ldy #0
-    lda (SCREEN_PTR),y          ; Liczba obiektów
+    lda (SCREEN_PTR),y          ; Liczba wpisów (obiekt lub seria obiektów)
     bne @start_objects
     jmp @end                    ; Jeśli 0 -> koniec
 @start_objects
-    tax                         ; X = licznik obiektów
+    tax                         ; X = licznik wpisów
 
 @object_loop
     ; Advance SCREEN_PTR by 1
@@ -55,22 +55,58 @@ row_offsets_hi
     bne @read_packed
     inc SCREEN_PTR+1
 @read_packed
-    lda (SCREEN_PTR),y          ; A = packed_xy = (y_half << 5) | x_half
-    pha                         ; Save packed_xy to stack
-    and #%00011111              ; Filter out x_half (5 bits)
-    asl                         ; Shift left by 1 (x_half * 2 = OBJ_X)
+    ; packed_xy = run_flag << 7 | (y_half * 20 + x_half)
+    lda (SCREEN_PTR),y
+    sta RUN_FLAG                ; bit 7 = seria (za nim bajt parametrów)
+    and #$7F
+    ; Y = 0 (z ldy #0 wyżej): dzielenie przez 20 odejmowaniem (max 5 obrotów)
+@div20
+    cmp #20
+    bcc @div20_done
+    sbc #20                     ; C=1 po cmp
+    iny
+    bne @div20                  ; zawsze skacze
+@div20_done
+    asl                         ; x_half * 2 = OBJ_X
     sta OBJ_X
-    pla                         ; Restore packed_xy
-    lsr
-    lsr
-    lsr
-    lsr                         ; Shift right by 4 bits
-    and #%00001110              ; Filter out and scale (y_half * 2 = OBJ_Y)
+    tya
+    asl                         ; y_half * 2 = OBJ_Y
     sta OBJ_Y
 
-    txa
-    pha                         ; Zapisz licznik obiektów
+    lda #0
+    sta RUN_LEFT
+    bit RUN_FLAG
+    bpl @single
+    ; Seria: bajt parametrów = vertical << 7 | step << 4 | (count - 1)
+    inc SCREEN_PTR
+    bne @read_run
+    inc SCREEN_PTR+1
+@read_run
+    ldy #0
+    lda (SCREEN_PTR),y
+    sta RUN_FLAG
+    and #$0F
+    sta RUN_LEFT                ; liczba kopii po pierwszej
+    lda RUN_FLAG
+    lsr
+    lsr
+    lsr                         ; A = step * 2 (w znakach) w bitach 1-3
+    and #%00001110
+    ldy #0
+    bit RUN_FLAG
+    bmi @run_vertical
+    sta RUN_DX
+    sty RUN_DY
+    bpl @single                 ; N=0 z bit RUN_FLAG -> zawsze skacze
+@run_vertical
+    sta RUN_DY
+    sty RUN_DX
+@single
 
+    txa
+    pha                         ; Zapisz licznik wpisów
+
+@draw_object
     ; Sprawdź czy ten obiekt to zebrany obiekt Secret na obecnym screenie
     ldy GAME_SCREEN_ID
     lda SECRET_OBJ_SLOT,y
@@ -89,11 +125,7 @@ row_offsets_hi
     bne @not_secret_collected
 
     ; Jest to zebrany obiekt Secret -> pomiń rysowanie i kolizje!
-    pla
-    tax
-    dex
-    beq @end
-    jmp @object_loop
+    jmp @next_copy
 
 @not_secret_collected
     ; Wypakuj rozmiar
@@ -175,9 +207,25 @@ row_offsets_hi
     cmp OBJ_H
     bne @row_loop
 
+@next_copy
+    ; Kolejna kopia w serii?
+    lda RUN_LEFT
+    beq @next_entry
+    dec RUN_LEFT
+    lda OBJ_X
+    clc
+    adc RUN_DX
+    sta OBJ_X
+    lda OBJ_Y
+    clc
+    adc RUN_DY
+    sta OBJ_Y
+    jmp @draw_object
+
+@next_entry
     ; Powrót do pętli głównej
     pla
-    tax                         ; Przywróć X (licznik obiektów)
+    tax                         ; Przywróć X (licznik wpisów)
 
     dex
     beq @end
@@ -186,6 +234,11 @@ row_offsets_hi
 @end
     jsr Load_Screen_Enemies
     rts
+
+RUN_FLAG dta $00                ; bajt packed_xy / parametrów serii
+RUN_LEFT dta $00                ; ile kopii serii zostało do narysowania
+RUN_DX   dta $00                ; krok serii w poziomie (znaki)
+RUN_DY   dta $00                ; krok serii w pionie (znaki)
 .endp
 
 ;==============================================================

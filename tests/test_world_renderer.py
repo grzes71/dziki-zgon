@@ -89,7 +89,7 @@ def test_build_screen_single_tile(harness):
     # Setup SCREEN_DATA: 1 obiekt (kod=1, x=2, y=2)
     cpu.memory[SCREEN_DATA] = 1     # Liczba obiektów
     cpu.memory[SCREEN_DATA+1] = 1   # Kod obiektu
-    cpu.memory[SCREEN_DATA+2] = 33  # packed_xy = (1 << 5) | 1 = 33
+    cpu.memory[SCREEN_DATA+2] = 21  # packed_xy = y_half * 20 + x_half = 1 * 20 + 1
     
     # Setup OBJ_SIZE: (W-1)<<4 | (H-1) -> 0x00 dla rozmiaru 1x1
     cpu.memory[OBJ_SIZE + 1] = 0x00
@@ -158,7 +158,7 @@ def test_build_screen_blocking_with_empty_tiles(harness):
     # Setup SCREEN_DATA: 1 obiekt (kod=1, x=4, y=2)
     cpu.memory[SCREEN_DATA] = 1     # Liczba obiektów
     cpu.memory[SCREEN_DATA+1] = 1   # Kod obiektu
-    cpu.memory[SCREEN_DATA+2] = 34  # packed_xy = (1 << 5) | 2 = 34
+    cpu.memory[SCREEN_DATA+2] = 22  # packed_xy = 1 * 20 + 2
     
     # Setup OBJ_SIZE: (W-1)<<4 | (H-1) -> W=2, H=2 -> (2-1)<<4 | (2-1) = 0x11
     cpu.memory[OBJ_SIZE + 1] = 0x11
@@ -218,3 +218,76 @@ def test_build_screen_blocking_with_empty_tiles(harness):
     assert is_blocking(4, 1) is False
     assert is_blocking(4, 4) is False
 
+
+
+def _run_build_screen(labels, xex_file, screen_bytes, size=0x00, tiles=(42,), setup=None):
+    """Uruchamia build_screen dla ekranu 0 z podanymi bajtami danych; zwraca CPU."""
+    cpu = MPU()
+    load_xex(xex_file, cpu.memory)
+    vram = labels["GAME_SCREEN_A5"]
+    for i in range(480):
+        cpu.memory[vram + i] = 0
+    cpu.memory[labels["GAME_SCREEN_ID"]] = 0
+    data = labels["SCREEN_DATA"]
+    cpu.memory[labels["SCREEN_POINTERS_LO"]] = data & 0xFF
+    cpu.memory[labels["SCREEN_POINTERS_HI"]] = (data >> 8) & 0xFF
+    for i, b in enumerate(screen_bytes):
+        cpu.memory[data + i] = b
+    cpu.memory[labels["OBJ_SIZE"] + 1] = size
+    tiles_addr = labels["TILES_DATA"]
+    cpu.memory[labels["OBJ_TILES_LO"] + 1] = tiles_addr & 0xFF
+    cpu.memory[labels["OBJ_TILES_HI"] + 1] = (tiles_addr >> 8) & 0xFF
+    for i, t in enumerate(tiles):
+        cpu.memory[tiles_addr + i] = t
+    if setup:
+        setup(cpu)
+    cpu.sp = 0xFF
+    cpu.pc = labels["START_TEST"]
+    for _ in range(20000):
+        if cpu.memory[cpu.pc] == 0x00:
+            break
+        cpu.step()
+    else:
+        pytest.fail("Nieskończona pętla w 6502!")
+    return cpu
+
+
+def _drawn_cells(cpu, labels):
+    vram = labels["GAME_SCREEN_A5"]
+    return {(i % 40, i // 40) for i in range(480) if cpu.memory[vram + i]}
+
+
+def test_build_screen_horizontal_run(harness):
+    xex_file, labels = harness
+    # Seria: kod 1, start (x=4, y=2), 4 kopie co 2 znaki w prawo
+    # packed = $80 | (1 * 20 + 2), param = step 1 << 4 | (4 - 1)
+    cpu = _run_build_screen(labels, xex_file, [1, 1, 0x80 | 22, 0x13])
+    assert _drawn_cells(cpu, labels) == {(4, 2), (6, 2), (8, 2), (10, 2)}
+
+
+def test_build_screen_vertical_run_then_single(harness):
+    xex_file, labels = harness
+    # Wpis 1: seria pionowa kod 1 od (x=0, y=0), 3 kopie co 4 wiersze
+    # Wpis 2: pojedynczy obiekt kod 1 na (x=38, y=10)
+    data = [2, 1, 0x80 | 0, 0x80 | (2 << 4) | 2, 1, 5 * 20 + 19]
+    cpu = _run_build_screen(labels, xex_file, data)
+    assert _drawn_cells(cpu, labels) == {(0, 0), (0, 4), (0, 8), (38, 10)}
+    # Wskaźnik ekranu musi stać na ostatnim bajcie obiektów (dla Load_Screen_Enemies)
+    ptr = cpu.memory[labels["SCREEN_PTR"]] | (cpu.memory[labels["SCREEN_PTR"] + 1] << 8)
+    assert ptr == labels["SCREEN_DATA"] + len(data) - 1
+
+
+def test_build_screen_run_skips_collected_secret(harness):
+    xex_file, labels = harness
+
+    def setup(cpu):
+        slot_tab = labels["SECRET_OBJ_SLOT"]
+        cpu.memory[slot_tab + 0] = 0
+        cpu.memory[labels["SECRET_COLLECTED_FLAGS"]] = 1
+        cpu.memory[labels["SECRET_OBJ_CODE"]] = 1
+        cpu.memory[labels["SECRET_OBJ_X"]] = 6
+        cpu.memory[labels["SECRET_OBJ_Y"]] = 2
+
+    cpu = _run_build_screen(labels, xex_file, [1, 1, 0x80 | 22, 0x12], setup=setup)
+    # Środkowa kopia serii (x=6) to zebrany sekret -> nie jest rysowana
+    assert _drawn_cells(cpu, labels) == {(4, 2), (8, 2)}
