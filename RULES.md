@@ -186,7 +186,7 @@ Panel statusowy zlokalizowany jest u dołu ekranu i składa się z dwóch linii 
 - **Poz. 38–39**: Znaki narożnika ramki.
 - **Czas wyświetlania**: Komunikat znika automatycznie po **5 sekundach (250 klatek)**.
 - **Łączenie zdań (Separator `&`)**: Jeśli tekst zawiera znak `&`, kolejne zdanie jest automatycznie prezentowane po upływie 5 sekund poprzedniego zdania.
-- **Diakrytyka**: Pełna obsługa polskich znaków UTF-8 (`ą`, `ć`, `ę`, `ł`, `ń`, `ó`, `ś`, `ź`, `ż`).
+- **Diakrytyka**: Pełna obsługa polskich znaków (`ą`, `ć`, `ę`, `ł`, `ń`, `ó`, `ś`, `ź`, `ż`). W YAML piszemy zwykły UTF-8; World Builder koduje je przy budowaniu jako 1 bajt (kod ekranowy | `$80`, [world_builder/text_encoding.py](world_builder/text_encoding.py)), a `msg_line.asm` tylko zdejmuje bit 7.
 
 ---
 

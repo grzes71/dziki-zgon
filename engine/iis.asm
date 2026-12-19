@@ -11,14 +11,15 @@ iis_obj_x1          dta $00
 iis_obj_x2          dta $00
 iis_obj_y1          dta $00
 iis_obj_y2          dta $00
+iis_slot            dta $00   ; slot obiektu interaktywnego bieżącego ekranu (INTERACTIVE_OBJ_SLOT)
 
-INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
+INTERACTIVE_OBJ_COMPLETE .ds INTERACTIVE_OBJ_COUNT   ; indeksowane slotem
 
 .proc iis_init
     lda #1
     sta iis_fire_was_pressed
 
-    ldx #SCREEN_COUNT-1
+    ldx #INTERACTIVE_OBJ_COUNT-1
 @loop
     lda INTERACTIVE_OBJ_COMPLETE_INIT,x
     sta INTERACTIVE_OBJ_COMPLETE,x
@@ -47,12 +48,14 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
 @check_interaction
     ; 2. Check if current screen (GAME_SCREEN_ID) has an interactive object
     ldx GAME_SCREEN_ID
-    lda INTERACTIVE_OBJ_PRESENT,x
-    bne @has_interactive_obj
+    lda INTERACTIVE_OBJ_SLOT,x
+    bpl @has_interactive_obj    ; $FF = brak obiektu na tym ekranie
 @done
     rts
 
 @has_interactive_obj
+    sta iis_slot
+    tax                         ; X = slot (indeks tablic INTERACTIVE_OBJ_*)
     ; 3. Compute Gerwalt's (Actor 0) grid bounding box
     ; G_X1 = (ACTOR_X[0] - 48) / 4
     ; G_X2 = (ACTOR_X[0] - 48 + 7) / 4
@@ -223,7 +226,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
     lda #1
     sta Request_SFX_Interact
 
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_COMPLETE,x
     bne @do_interaction_incomplete
     jmp @interaction_already_complete
@@ -252,7 +255,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
 
 @has_all_reqs
     ; 7. Conditions Met! Remove required items, add provided items
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda #0
     sta INTERACTIVE_OBJ_COMPLETE,x   ; Mark interaction complete!
 
@@ -284,7 +287,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
     bne @remove_req_loop
 
 @add_provided
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_PROV_COUNT,x
     beq @show_met_msg
 
@@ -318,14 +321,14 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
     bne @add_prov_loop
 
 @show_met_msg
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_MSG_MET_LO,x
     ldy INTERACTIVE_OBJ_MSG_MET_HI,x
     jsr msg_show
     rts
 
 @conditions_unmet
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_MSG_UNMET_LO,x
     ldy INTERACTIVE_OBJ_MSG_UNMET_HI,x
     jsr msg_show
@@ -333,7 +336,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
 
 @interaction_already_complete
     ; INTERACTION_COMPLETE == 0: check object type
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_TYPE,x
     beq @type_kwatera          ; 0 = kwatera -> do nothing
     cmp #1
@@ -349,7 +352,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
     bne @do_portal_transition
 
     ; MSG_STATE == 0: 1st press -> show message_travel
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_MSG_TRAVEL_LO,x
     ldy INTERACTIVE_OBJ_MSG_TRAVEL_HI,x
     jsr msg_show
@@ -361,7 +364,7 @@ INTERACTIVE_OBJ_COMPLETE .ds SCREEN_COUNT
     lda #0
     sta MSG_STATE
 
-    ldx GAME_SCREEN_ID
+    ldx iis_slot
     lda INTERACTIVE_OBJ_PORTAL_SCREEN,x
     cmp #$FF
     beq @portal_err            ; invalid portal target

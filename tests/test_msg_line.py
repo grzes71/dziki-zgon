@@ -2,6 +2,7 @@ import pytest
 from py65.devices.mpu6502 import MPU
 from pathlib import Path
 from test_state_transitions import load_xex, load_labels, run_subroutine, build_main_binary
+from world_builder.text_encoding import encode_message
 
 POLISH_MAP = {
     'ą': 0x7B, 'Ą': 0x7B,
@@ -34,9 +35,9 @@ def game_binary() -> tuple[Path, dict[str, int]]:
     return xex_path, labels
 
 def show_message_helper(cpu: MPU, labels: dict[str, int], text: str, str_addr: int = 0x3900) -> None:
-    """Writes text (UTF-8 bytes or ASCII) to memory at str_addr and invokes MSG_SHOW."""
+    """Writes text (build-time message encoding, see world_builder/text_encoding.py) at str_addr and invokes MSG_SHOW."""
     mem = cpu.memory
-    encoded = text.encode("utf-8") + b"\x00"
+    encoded = encode_message(text) + b"\x00"
     for i, b in enumerate(encoded):
         mem[str_addr + i] = b
     

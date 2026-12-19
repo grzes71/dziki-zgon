@@ -54,14 +54,12 @@ msg_buf     .ds 36
     cmp #$06            ; screencode '&'
     beq @parse_done
 
-    cmp #$C3
+    cmp #$80
     bcc @ascii
-    cmp #$C7
-    bcs @ascii
 
-    ; Sekwencja UTF-8 ($C3..$C6)
-    jsr decode_utf8
-    bcs @parse_done     ; błąd/nieoczekiwany EOF
+    ; Polska litera: kod ekranowy | $80, zakodowany przy budowaniu
+    ; (world_builder/text_encoding.py) — wystarczy zdjąć bit 7
+    and #$7F
     jmp @store_char
 
 @ascii
@@ -114,143 +112,6 @@ msg_buf     .ds 36
     sta MSG_STATE       ; 1 = wyświetlanie zdania
     lda #250
     sta msg_timer       ; 5 sekund (250 klatek przy 50 Hz)
-    rts
-.endp
-
-;==============================================================
-; decode_utf8 — Dekoduje 2-bajtową sekwencję UTF-8 polskich znaków
-; In: A = bajt 1 ($C3..$C6), Y = indeks bajtu 1 w (SRC_TMP)
-; Out: A = screencode, Y = zaktualizowany indeks (bajt 2), Carry = 0 (OK) / 1 (Err)
-;==============================================================
-.proc decode_utf8
-    cmp #$C3
-    bne @not_c3
-    jmp @c3
-@not_c3
-    cmp #$C4
-    bne @not_c4
-    jmp @c4
-@not_c4
-    cmp #$C5
-    bne @not_c5
-    jmp @c5
-@not_c5
-    cmp #$C6
-    bne @err
-    jmp @c6
-
-@err
-    sec
-    rts
-
-@c3
-    iny
-    lda (SRC_TMP),y
-    bne @c3_ok
-    jmp @err
-@c3_ok
-    cmp #$B3            ; 'ó'
-    beq @is_o
-    cmp #$93            ; 'Ó'
-    beq @is_o
-    lda #$5F
-    clc
-    rts
-@is_o
-    lda #$5F
-    clc
-    rts
-
-@c4
-    iny
-    lda (SRC_TMP),y
-    bne @c4_ok
-    jmp @err
-@c4_ok
-    cmp #$85            ; 'ą'
-    beq @is_a
-    cmp #$84            ; 'Ą'
-    beq @is_a
-    cmp #$87            ; 'ć'
-    beq @is_c
-    cmp #$99            ; 'ę'
-    beq @is_e
-    cmp #$98            ; 'Ę'
-    beq @is_e
-    lda #$7B
-    clc
-    rts
-@is_a
-    lda #$7B
-    clc
-    rts
-@is_c
-    lda #$7C
-    clc
-    rts
-@is_e
-    lda #$7D
-    clc
-    rts
-
-@c5
-    iny
-    lda (SRC_TMP),y
-    bne @c5_ok
-    jmp @err
-@c5_ok
-    cmp #$82            ; 'ł'
-    beq @is_l
-    cmp #$81            ; 'Ł'
-    beq @is_l
-    cmp #$84            ; 'ń'
-    beq @is_n
-    cmp #$83            ; 'Ń'
-    beq @is_n
-    cmp #$9B            ; 'ś'
-    beq @is_s
-    cmp #$9A            ; 'Ś'
-    beq @is_s
-    cmp #$BA            ; 'ź'
-    beq @is_zi
-    cmp #$B9            ; 'Ź'
-    beq @is_zi
-    cmp #$BC            ; 'ż'
-    beq @is_z
-    cmp #$BB            ; 'Ż'
-    beq @is_z
-    lda #$7E
-    clc
-    rts
-@is_l
-    lda #$7E
-    clc
-    rts
-@is_n
-    lda #$7F
-    clc
-    rts
-@is_s
-    lda #$5E
-    clc
-    rts
-@is_zi
-    lda #$5D
-    clc
-    rts
-@is_z
-    lda #$5C
-    clc
-    rts
-
-@c6
-    iny
-    lda (SRC_TMP),y
-    bne @c6_ok
-    jmp @err
-@c6_ok
-    lda #$7C            ; 'Ć'
-    clc
     rts
 .endp
 

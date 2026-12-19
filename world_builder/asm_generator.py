@@ -1,5 +1,6 @@
 from pathlib import Path
 from .model import GameWorld
+from .text_encoding import encode_message
 
 POLISH_CHARS = {
     'ą': 0x7B, 'Ą': 0x7B,
@@ -29,6 +30,16 @@ def to_screencodes(s: str) -> list:
             else:
                 codes.append(val)
     return codes
+
+
+def _msg_bytes(text: str) -> str:
+    """dta list for a message string encoded for engine/msg_line.asm, $00-terminated."""
+    return ", ".join(f"${b:02X}" for b in encode_message(text) + b"\x00")
+
+
+def _comment_safe(text: str) -> str:
+    return text.replace(";", ",").replace("\n", " ")
+
 
 class AsmGenerator:
     def __init__(self, world: GameWorld, out_dir: Path):
@@ -302,83 +313,46 @@ class AsmGenerator:
             flag = item_flag_map.get(item_id, 1)
             out.append(f"    dta {flag} ; Item ID {item_id}")
             
-        out.append("\n; Interactive Objects Table (Indexed by ScreenId)")
+        out.append("\n; Interactive Objects: INTERACTIVE_OBJ_SLOT[ScreenId] = slot ($FF = none),")
+        out.append("; all other INTERACTIVE_OBJ_* tables are indexed by slot (compact, one entry per object).")
         objects_by_id = {obj.id: obj for obj in self.world.objects}
-        
-        interactive_data = []
-        for s in self.screens_sorted:
-            inter_inst = None
-            for inst in s.objects:
-                obj_def = objects_by_id.get(inst.object)
-                if obj_def and obj_def.flags.interactive:
-                    inter_inst = (inst, obj_def)
-                    break
-            interactive_data.append(inter_inst)
 
-        # INTERACTIVE_OBJ_PRESENT
-        out.append("INTERACTIVE_OBJ_PRESENT")
-        out.append("    dta " + ", ".join("1" if d else "0" for d in interactive_data))
+        interactive_data = self._interactive_by_screen(objects_by_id)
+        slots = [(i, d) for i, d in enumerate(interactive_data) if d]
+        out.append(f"INTERACTIVE_OBJ_COUNT = {len(slots)}")
 
-        # INTERACTIVE_OBJ_X
-        out.append("INTERACTIVE_OBJ_X")
-        out.append("    dta " + ", ".join(str((d[0].x // 2) * 2) if d else "0" for d in interactive_data))
+        slot_of_screen = {i: k for k, (i, _) in enumerate(slots)}
+        out.append("INTERACTIVE_OBJ_SLOT")
+        out.append("    dta " + ", ".join(
+            f"{slot_of_screen[i]}" if i in slot_of_screen else "$FF" for i in range(len(interactive_data))))
 
-        # INTERACTIVE_OBJ_Y
-        out.append("INTERACTIVE_OBJ_Y")
-        out.append("    dta " + ", ".join(str((d[0].y // 2) * 2) if d else "0" for d in interactive_data))
+        def table(name, values):
+            out.append(name)
+            out.append("    dta " + (", ".join(values) if values else "0"))
 
-        # INTERACTIVE_OBJ_W
-        out.append("INTERACTIVE_OBJ_W")
-        out.append("    dta " + ", ".join(str(d[1].size.width) if d else "0" for d in interactive_data))
-
-        # INTERACTIVE_OBJ_H
-        out.append("INTERACTIVE_OBJ_H")
-        out.append("    dta " + ", ".join(str(d[1].size.height) if d else "0" for d in interactive_data))
-
-        # INTERACTIVE_OBJ_COMPLETE_INIT
-        out.append("INTERACTIVE_OBJ_COMPLETE_INIT")
-        out.append("    dta " + ", ".join("1" if (d and d[0].items_required and len(d[0].items_required) > 0) else "0" for d in interactive_data))
-
+        table("INTERACTIVE_OBJ_X", [str((d[0].x // 2) * 2) for _, d in slots])
+        table("INTERACTIVE_OBJ_Y", [str((d[0].y // 2) * 2) for _, d in slots])
+        table("INTERACTIVE_OBJ_W", [str(d[1].size.width) for _, d in slots])
+        table("INTERACTIVE_OBJ_H", [str(d[1].size.height) for _, d in slots])
+        table("INTERACTIVE_OBJ_COMPLETE_INIT",
+              ["1" if (d[0].items_required and len(d[0].items_required) > 0) else "0" for _, d in slots])
         # INTERACTIVE_OBJ_TYPE (0=kwatera, 1=portal)
-        out.append("INTERACTIVE_OBJ_TYPE")
-        out.append("    dta " + ", ".join("1" if (d and d[0].type == "portal") else "0" for d in interactive_data))
-
-        # Reqs and Provs and Msgs
-        out.append("INTERACTIVE_OBJ_REQ_COUNT")
-        out.append("    dta " + ", ".join(str(len(d[0].items_required or [])) if d else "0" for d in interactive_data))
-
-        out.append("INTERACTIVE_OBJ_REQ_PTR_LO")
-        out.append("    dta " + ", ".join(f"<(REQ_ITEMS_SCR_{i})" if (d and d[0].items_required) else "<(EMPTY_ITEM_LIST)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_REQ_PTR_HI")
-        out.append("    dta " + ", ".join(f">(REQ_ITEMS_SCR_{i})" if (d and d[0].items_required) else ">(EMPTY_ITEM_LIST)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_PROV_COUNT")
-        out.append("    dta " + ", ".join(str(len(d[0].items_provided or [])) if d else "0" for d in interactive_data))
-
-        out.append("INTERACTIVE_OBJ_PROV_PTR_LO")
-        out.append("    dta " + ", ".join(f"<(PROV_ITEMS_SCR_{i})" if (d and d[0].items_provided) else "<(EMPTY_ITEM_LIST)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_PROV_PTR_HI")
-        out.append("    dta " + ", ".join(f">(PROV_ITEMS_SCR_{i})" if (d and d[0].items_provided) else ">(EMPTY_ITEM_LIST)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_MET_LO")
-        out.append("    dta " + ", ".join(f"<(MSG_MET_SCR_{i})" if (d and d[0].conditions_met) else "<(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_MET_HI")
-        out.append("    dta " + ", ".join(f">(MSG_MET_SCR_{i})" if (d and d[0].conditions_met) else ">(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_UNMET_LO")
-        out.append("    dta " + ", ".join(f"<(MSG_UNMET_SCR_{i})" if (d and d[0].conditions_unmet) else "<(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_UNMET_HI")
-        out.append("    dta " + ", ".join(f">(MSG_UNMET_SCR_{i})" if (d and d[0].conditions_unmet) else ">(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_TRAVEL_LO")
-        out.append("    dta " + ", ".join(f"<(MSG_TRAVEL_SCR_{i})" if (d and d[0].message_travel) else "<(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
-
-        out.append("INTERACTIVE_OBJ_MSG_TRAVEL_HI")
-        out.append("    dta " + ", ".join(f">(MSG_TRAVEL_SCR_{i})" if (d and d[0].message_travel) else ">(EMPTY_MSG_STRING)" for i, d in enumerate(interactive_data)))
+        table("INTERACTIVE_OBJ_TYPE", ["1" if d[0].type == "portal" else "0" for _, d in slots])
+        table("INTERACTIVE_OBJ_REQ_COUNT", [str(len(d[0].items_required or [])) for _, d in slots])
+        table("INTERACTIVE_OBJ_REQ_PTR_LO",
+              [f"<(REQ_ITEMS_SCR_{i})" if d[0].items_required else "<(EMPTY_ITEM_LIST)" for i, d in slots])
+        table("INTERACTIVE_OBJ_REQ_PTR_HI",
+              [f">(REQ_ITEMS_SCR_{i})" if d[0].items_required else ">(EMPTY_ITEM_LIST)" for i, d in slots])
+        table("INTERACTIVE_OBJ_PROV_COUNT", [str(len(d[0].items_provided or [])) for _, d in slots])
+        table("INTERACTIVE_OBJ_PROV_PTR_LO",
+              [f"<(PROV_ITEMS_SCR_{i})" if d[0].items_provided else "<(EMPTY_ITEM_LIST)" for i, d in slots])
+        table("INTERACTIVE_OBJ_PROV_PTR_HI",
+              [f">(PROV_ITEMS_SCR_{i})" if d[0].items_provided else ">(EMPTY_ITEM_LIST)" for i, d in slots])
+        for field, attr in (("MET", "conditions_met"), ("UNMET", "conditions_unmet"), ("TRAVEL", "message_travel")):
+            table(f"INTERACTIVE_OBJ_MSG_{field}_LO",
+                  [f"<(MSG_{field}_SCR_{i})" if getattr(d[0], attr) else "<(EMPTY_MSG_STRING)" for i, d in slots])
+            table(f"INTERACTIVE_OBJ_MSG_{field}_HI",
+                  [f">(MSG_{field}_SCR_{i})" if getattr(d[0], attr) else ">(EMPTY_MSG_STRING)" for i, d in slots])
 
         # Portal Target resolution: ScreenId, Target Pixel X, Target Pixel Y
         regions_by_id = {r.id: r for r in self.world.regions}
@@ -391,8 +365,9 @@ class AsmGenerator:
         portal_x_list = []
         portal_y_list = []
 
-        for s, d in zip(self.screens_sorted, interactive_data):
-            if d and d[0].type == "portal" and d[0].target_region:
+        for i, d in slots:
+            s = self.screens_sorted[i]
+            if d[0].type == "portal" and d[0].target_region:
                 source_region = screen_region_map.get(s.id)
                 target_region_obj = regions_by_id.get(d[0].target_region)
                 p_entry = target_region_obj.portal_entries.get(source_region.id) if (target_region_obj and source_region) else None
@@ -402,27 +377,17 @@ class AsmGenerator:
                     p_entry_y_even = (p_entry.y // 2) * 2
                     portal_x_list.append(str(p_entry_x_even * 4 + 48))
                     portal_y_list.append(str(p_entry_y_even * 16 + 32))
-                else:
-                    portal_screen_list.append("$FF")
-                    portal_x_list.append("0")
-                    portal_y_list.append("0")
-            else:
-                portal_screen_list.append("$FF")
-                portal_x_list.append("0")
-                portal_y_list.append("0")
+                    continue
+            portal_screen_list.append("$FF")
+            portal_x_list.append("0")
+            portal_y_list.append("0")
 
-        out.append("INTERACTIVE_OBJ_PORTAL_SCREEN")
-        out.append("    dta " + ", ".join(portal_screen_list))
-
-        out.append("INTERACTIVE_OBJ_PORTAL_X")
-        out.append("    dta " + ", ".join(portal_x_list))
-
-        out.append("INTERACTIVE_OBJ_PORTAL_Y")
-        out.append("    dta " + ", ".join(portal_y_list))
-
+        table("INTERACTIVE_OBJ_PORTAL_SCREEN", portal_screen_list)
+        table("INTERACTIVE_OBJ_PORTAL_X", portal_x_list)
+        table("INTERACTIVE_OBJ_PORTAL_Y", portal_y_list)
         # Cost of Travel (in seconds, for portals)
-        out.append("INTERACTIVE_OBJ_COST_OF_TRAVEL")
-        out.append("    dta " + ", ".join(str(d[0].cost_of_travel or 0) if (d and d[0].cost_of_travel is not None) else "0" for d in interactive_data))
+        table("INTERACTIVE_OBJ_COST_OF_TRAVEL",
+              [str(d[0].cost_of_travel or 0) if d[0].cost_of_travel is not None else "0" for _, d in slots])
 
         out.append("\n; Dummy Data Labels")
         out.append("EMPTY_ITEM_LIST")
@@ -430,10 +395,8 @@ class AsmGenerator:
         out.append("EMPTY_MSG_STRING")
         out.append("    dta 0")
 
-        out.append("\n; Screen Specific Interactive Object Data")
-        for i, d in enumerate(interactive_data):
-            if not d:
-                continue
+        out.append("\n; Screen Specific Interactive Object Data (messages: see world_builder/text_encoding.py)")
+        for i, d in slots:
             inst, _ = d
             if inst.items_required:
                 items_str = ", ".join(str(item_id) for item_id in inst.items_required)
@@ -443,27 +406,29 @@ class AsmGenerator:
                 items_str = ", ".join(str(item_id) for item_id in inst.items_provided)
                 out.append(f"PROV_ITEMS_SCR_{i}")
                 out.append(f"    dta {items_str}")
-            if inst.conditions_met:
-                bytes_str = ", ".join(str(b) for b in inst.conditions_met.encode("utf-8") + b"\x00")
-                out.append(f"MSG_MET_SCR_{i}")
-                out.append(f"    dta {bytes_str}")
-            if inst.conditions_unmet:
-                bytes_str = ", ".join(str(b) for b in inst.conditions_unmet.encode("utf-8") + b"\x00")
-                out.append(f"MSG_UNMET_SCR_{i}")
-                out.append(f"    dta {bytes_str}")
-            if inst.message_travel:
-                bytes_str = ", ".join(str(b) for b in inst.message_travel.encode("utf-8") + b"\x00")
-                out.append(f"MSG_TRAVEL_SCR_{i}")
-                out.append(f"    dta {bytes_str}")
+            for field, attr in (("MET", "conditions_met"), ("UNMET", "conditions_unmet"), ("TRAVEL", "message_travel")):
+                text = getattr(inst, attr)
+                if text:
+                    out.append(f"MSG_{field}_SCR_{i}")
+                    out.append(f"    dta {_msg_bytes(text)} ; \"{_comment_safe(text)}\"")
 
         with open(self.out_dir / "interactive_objects.asm", "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
 
-    def _generate_secret_objects(self):
-        out = ["; Secret Objects Table (Indexed by ScreenId)"]
-        objects_by_id = {obj.id: obj for obj in self.world.objects}
-        
-        secret_data = []
+    def _interactive_by_screen(self, objects_by_id):
+        data = []
+        for s in self.screens_sorted:
+            inter_inst = None
+            for inst in s.objects:
+                obj_def = objects_by_id.get(inst.object)
+                if obj_def and obj_def.flags.interactive:
+                    inter_inst = (inst, obj_def)
+                    break
+            data.append(inter_inst)
+        return data
+
+    def _secret_by_screen(self, objects_by_id):
+        data = []
         for s in self.screens_sorted:
             sec_inst = None
             for inst in s.objects:
@@ -471,41 +436,34 @@ class AsmGenerator:
                 if obj_def and obj_def.flags and getattr(obj_def.flags, 'secret', False):
                     sec_inst = (inst, obj_def)
                     break
-            secret_data.append(sec_inst)
+            data.append(sec_inst)
+        return data
 
-        # SECRET_OBJ_PRESENT
-        out.append("SECRET_OBJ_PRESENT")
-        out.append("    dta " + ", ".join("1" if d else "0" for d in secret_data))
+    def _generate_secret_objects(self):
+        out = ["; Secret Objects: SECRET_OBJ_SLOT[ScreenId] = slot ($FF = none),",
+               "; all other SECRET_OBJ_* tables are indexed by slot."]
+        objects_by_id = {obj.id: obj for obj in self.world.objects}
+        secret_data = self._secret_by_screen(objects_by_id)
+        slots = [(i, d) for i, d in enumerate(secret_data) if d]
+        out.append(f"SECRET_OBJ_COUNT = {len(slots)}")
+        slot_of_screen = {i: k for k, (i, _) in enumerate(slots)}
+        out.append("SECRET_OBJ_SLOT")
+        out.append("    dta " + ", ".join(
+            f"{slot_of_screen[i]}" if i in slot_of_screen else "$FF" for i in range(len(secret_data))))
 
-        # SECRET_OBJ_X
-        out.append("SECRET_OBJ_X")
-        out.append("    dta " + ", ".join(str((d[0].x // 2) * 2) if d else "0" for d in secret_data))
+        def table(name, values):
+            out.append(name)
+            out.append("    dta " + (", ".join(values) if values else "0"))
 
-        # SECRET_OBJ_Y
-        out.append("SECRET_OBJ_Y")
-        out.append("    dta " + ", ".join(str((d[0].y // 2) * 2) if d else "0" for d in secret_data))
-
-        # SECRET_OBJ_W
-        out.append("SECRET_OBJ_W")
-        out.append("    dta " + ", ".join(str(d[1].size.width) if d else "0" for d in secret_data))
-
-        # SECRET_OBJ_H
-        out.append("SECRET_OBJ_H")
-        out.append("    dta " + ", ".join(str(d[1].size.height) if d else "0" for d in secret_data))
-
-        # SECRET_OBJ_CODE
-        out.append("SECRET_OBJ_CODE")
-        out.append("    dta " + ", ".join(str(d[1].code) if d else "0" for d in secret_data))
-
+        table("SECRET_OBJ_X", [str((d[0].x // 2) * 2) for _, d in slots])
+        table("SECRET_OBJ_Y", [str((d[0].y // 2) * 2) for _, d in slots])
+        table("SECRET_OBJ_W", [str(d[1].size.width) for _, d in slots])
+        table("SECRET_OBJ_H", [str(d[1].size.height) for _, d in slots])
+        table("SECRET_OBJ_CODE", [str(d[1].code) for _, d in slots])
         # SECRET_OBJ_ITEM (Item ID to provide)
-        out.append("SECRET_OBJ_ITEM")
-        item_ids = []
-        for d in secret_data:
-            if d and d[0].items_provided and len(d[0].items_provided) > 0:
-                item_ids.append(str(d[0].items_provided[0]))
-            else:
-                item_ids.append("0")
-        out.append("    dta " + ", ".join(item_ids))
+        table("SECRET_OBJ_ITEM",
+              [str(d[0].items_provided[0]) if (d[0].items_provided and len(d[0].items_provided) > 0) else "0"
+               for _, d in slots])
 
         # ITEM_NAME_LO/HI — Item name pointers (indexed by Item ID)
         # Only item names are stored; the "znalazłeś " prefix is in 6502 code
@@ -536,9 +494,8 @@ class AsmGenerator:
         for item_id in range(1, max_item_id + 1):
             if item_id in item_desc_map:
                 name = item_desc_map[item_id]
-                bytes_str = ", ".join(str(b) for b in name.encode("utf-8") + b"\x00")
                 out.append(f"ITEM_NAME_{item_id}")
-                out.append(f"    dta {bytes_str} ; \"{name}\"")
+                out.append(f"    dta {_msg_bytes(name)} ; \"{_comment_safe(name)}\"")
 
         with open(self.out_dir / "secret_objects.asm", "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
@@ -564,40 +521,26 @@ class AsmGenerator:
 
         max_item_id = max((item.id for item in self.world.inventory_items), default=0)
 
-        # Interactive objects
+        # Interactive objects (slot-indexed tables: 22 B per object + 1 B per screen)
         objects_by_id = {obj.id: obj for obj in self.world.objects}
-        interactive_data = []
-        for s in self.screens_sorted:
-            inter_inst = None
-            for inst in s.objects:
-                obj_def = objects_by_id.get(inst.object)
-                if obj_def and obj_def.flags.interactive:
-                    inter_inst = (inst, obj_def)
-                    break
-            interactive_data.append(inter_inst)
-
-        interactive_bytes = (max_item_id + 1) + 22 * num_screens + 2
-        for d in interactive_data:
-            if not d:
-                continue
-            inst, _ = d
+        interactive_data = [d for d in self._interactive_by_screen(objects_by_id) if d]
+        interactive_bytes = (max_item_id + 1) * 2 + num_screens + 22 * len(interactive_data) + 2
+        for inst, _ in interactive_data:
             if inst.items_required:
                 interactive_bytes += len(inst.items_required)
             if inst.items_provided:
                 interactive_bytes += len(inst.items_provided)
-            if inst.conditions_met:
-                interactive_bytes += len(inst.conditions_met.encode("utf-8")) + 1
-            if inst.conditions_unmet:
-                interactive_bytes += len(inst.conditions_unmet.encode("utf-8")) + 1
-            if inst.message_travel:
-                interactive_bytes += len(inst.message_travel.encode("utf-8")) + 1
+            for text in (inst.conditions_met, inst.conditions_unmet, inst.message_travel):
+                if text:
+                    interactive_bytes += len(encode_message(text)) + 1
 
-        # Secret objects
-        secret_bytes = 7 * num_screens + 2 * (max_item_id + 1) + 1
+        # Secret objects (slot-indexed: 6 B per secret + 1 B per screen)
+        secret_count = sum(1 for d in self._secret_by_screen(objects_by_id) if d)
+        secret_bytes = num_screens + 6 * secret_count + 2 * (max_item_id + 1) + 1
         item_desc_map = {item.id: item.description for item in self.world.inventory_items}
         for item_id in range(1, max_item_id + 1):
             if item_id in item_desc_map:
-                secret_bytes += len(item_desc_map[item_id].encode("utf-8")) + 1
+                secret_bytes += len(encode_message(item_desc_map[item_id])) + 1
 
         main_world_bytes = objects_bytes + regions_bytes + screens_bytes + exits_bytes
         total_world_bytes = main_world_bytes + interactive_bytes + secret_bytes
