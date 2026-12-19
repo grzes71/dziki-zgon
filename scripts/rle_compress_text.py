@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+"""Konwertuje tekst do kodów ekranowych Atari i pakuje go ZX0 (domyślnie) lub RLE.
+
+Nazwa pliku została historycznie; dane rozpakowuje lib/zx0.asm (ZX0_Depack).
+"""
 import argparse
 import os
 import sys
@@ -71,6 +75,8 @@ def main():
     parser = argparse.ArgumentParser(description="Kompresuje tekst do RLE dla Atari 8-bit")
     parser.add_argument("-i", "--input", required=True, help="Plik wejściowy .txt")
     parser.add_argument("-o", "--output", required=True, help="Plik wyjściowy .asm")
+    parser.add_argument("--codec", choices=["zx0", "rle"], default="zx0",
+                        help="Format kompresji (domyślnie zx0, zgodny z lib/zx0.asm)")
     args = parser.parse_args()
 
     input_file = args.input
@@ -116,13 +122,21 @@ def main():
             raw_bytes.append(to_atari_screencode(c))
 
     # Kompresuj
-    compressed = rle_compress(raw_bytes)
+    if args.codec == "zx0":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import zx0
+        compressed = zx0.compress(bytes(raw_bytes))
+        if zx0.decompress(compressed) != bytes(raw_bytes):
+            print(f"Error: ZX0 self-check failed for {input_file}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        compressed = rle_compress(raw_bytes)
 
     # Zapisz jako plik .asm
     os.makedirs(os.path.dirname(args.output), exist_ok=True)
     label_name = f"text_{basename.replace('-', '_')}"
     with open(args.output, "w", encoding="utf-8") as f:
-        f.write("; Plik wygenerowany automatycznie przez rle_compress_text.py\n")
+        f.write(f"; Plik wygenerowany automatycznie przez rle_compress_text.py ({args.codec.upper()})\n")
         f.write(f"; Oryginalny rozmiar: {len(raw_bytes)} B, Skompresowany: {len(compressed)} B\n\n")
         if basename == "title" or basename.startswith("gameover"):
             f.write(f"{label_name}_lines\n    .byte {line_count}\n")

@@ -71,7 +71,7 @@ TRAVEL_TEXTS_HI
     sta DST_PTR
     lda #>FOOTER_ADDR
     sta DST_PTR+1
-    jsr RLE_Depack
+    jsr ZX0_Depack
 
     ; 5. Ustaw Display List dla Travel Screen
     lda #<DLIST_TRAVEL

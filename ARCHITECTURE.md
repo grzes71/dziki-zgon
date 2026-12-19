@@ -114,9 +114,9 @@ Kolejne etapy potoku:
 | Katalog / Plik | Rola i Zawartość |
 |---|---|
 | `/engine` | Modularny potok gry (scheduler, input, player, npc, collision, iis, secret_object, inventory, dialogue, quest, animation, world, render, travel_screen, msg_line, charset_anim, audio). |
-| `/lib` | Reużywalne biblioteki techniczne (`pmg.asm`, `rle.asm`, `world_renderer.asm`). |
+| `/lib` | Reużywalne biblioteki techniczne (`pmg.asm`, `zx0.asm`, `world_renderer.asm`). |
 | `/scenes` | Moduły stanów gry (Title, Story, Game, GameOver). Każda scena eksportuje procedury `_init` i `_run`. |
-| `/gen` | Auto-generated dane i kod ASM wygenerowany przez narzędzia (pliki `.asm`, `.bin`, `.inc`, `.rle`) — **nie edytować ręcznie**. |
+| `/gen` | Auto-generated dane i kod ASM wygenerowany przez narzędzia (pliki `.asm`, `.bin`, `.inc`, `.zx0`) — **nie edytować ręcznie**. |
 | `/world` | SSOT w formacie YAML (`world.yaml`, `objects.yaml`, katalogi regionów z `region.yaml` oraz `screens/*.yaml`). |
 | `/world_builder` | Kompilator świata w Pythonie (`parser.py`, `model.py`, `validator.py`, `asm_generator.py`). |
 | `/world_studio` | Edytor map i ekranów w PySide6 zapisujący bezpośrednio do plików YAML. |
@@ -136,7 +136,7 @@ Kolejne etapy potoku:
 
 Najszybszy obszar pamięci adresowej adresowany jest następująco:
 
-- **`$80 – $85` (Wskaźniki pomocnicze & RLE)**: `SRC_TMP` (`$80-$81`), `SRC_PTR` (`$82-$83`), `DST_PTR` (`$84-$85`).
+- **`$80 – $85` (Wskaźniki pomocnicze & depacker)**: `SRC_TMP` (`$80-$81`), `SRC_PTR` (`$82-$83`), `DST_PTR` (`$84-$85`).
 - **`$86 – $8A` (Wskaźniki Świata)**: `SCREEN_PTR` (`$86-$87`), `TILE_PTR` (`$88-$89`), `GAME_SCREEN_ID` (`$8A`).
 - **`$8B – $91` (Iteratory Rysowania)**: `OBJ_X` (`$8B`), `OBJ_Y` (`$8C`), `OBJ_W` (`$8D`), `OBJ_H` (`$8E`), `OBJ_CODE` (`$8F`), `TMP_X` (`$90`), `TMP_Y` (`$91`).
 - **`$92 – $95` (Zmienne Logiki Klatki)**: `FrameCounter` (`$92`), `InputState_Joy` (`$93`), `InputState_Trig` (`$94`), `Engine_RequestStageAdvance` (`$95`).

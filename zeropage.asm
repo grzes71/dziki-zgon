@@ -4,8 +4,8 @@
 
 SRC_TMP     equ $80         ; wskaźnik tymczasowy (2 bajty, $80-$81)
 GAME_STATE  equ $9B         ; bieżący stan gry: 0=title, 1=story, 2=game, 3=gameover
-SRC_PTR     equ $82         ; wskaźnik źródłowy dla depackera RLE (2 bajty)
-DST_PTR     equ $84         ; wskaźnik docelowy dla depackera RLE (2 bajty)
+SRC_PTR     equ $82         ; wskaźnik źródłowy dla depackera ZX0 (2 bajty)
+DST_PTR     equ $84         ; wskaźnik docelowy dla depackera ZX0 (2 bajty)
 
 SCREEN_PTR  equ $86         ; wskaźnik na dane obiektów ekranu (2 bajty)
 TILE_PTR    equ $88         ; wskaźnik na dane kafelków obiektu (2 bajty)
@@ -45,6 +45,14 @@ IS_PORTAL_TRANSITION  equ $A6 ; Flaga: 1 = przejście przez portal (ekran podró
 Request_SFX_Step      equ $A7 ; Flaga skrzynki pocztowej: 1 = żądanie odegrania dźwięku kroku
 Request_SFX_Item      equ $A8 ; Flaga skrzynki pocztowej: 1 = żądanie odegrania dźwięku podniesienia przedmiotu
 Request_SFX_Interact  equ $A9 ; Flaga skrzynki pocztowej: 1 = żądanie odegrania dźwięku interakcji z obiektem
+
+;--- Depacker ZX0 (lib/zx0.asm), $AA - $B2: 9 bajtów ---
+ZX0_BITS              equ $AA ; Bufor bitów strumienia ZX0 (ze znacznikiem)
+ZX0_LEN               equ $AB ; Długość bieżącego bloku (2 bajty)
+ZX0_OFS               equ $AD ; Ostatni offset kopii (2 bajty)
+ZX0_CPY               equ $AF ; Wskaźnik źródła kopii (2 bajty)
+ZX0_FLAG              equ $B1 ; Pierwszy bit gammy długości (z bajtu LSB offsetu)
+ZX0_MODE              equ $B2 ; $00 = zwykła gamma, $FF = odwrócone bity danych
 
 ;--- Audio Player Zero Page Variables ($CB - $D4: 10 bajtów) ---
 PLAYER_ZP_BASE        equ $CB

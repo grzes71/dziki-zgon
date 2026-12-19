@@ -80,4 +80,4 @@ def test_built_binary_ds_buffers_are_not_free():
 def test_listing_attributes_inserted_title_image():
     segments = parse_xex_segments(XEX)
     runs, _ = parse_listing(LST, parse_lab(LAB), segments)
-    assert any(r.name == "title.rle" and r.start == 0x0600 for r in runs)
+    assert any(r.name == "title.zx0" and r.start == 0x0600 for r in runs)

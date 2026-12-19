@@ -137,17 +137,17 @@ $(GEN_DIR)/all_texts.asm: $(TEXTS_ASM) scripts/gen_texts_list.py
 	$(ENSURE_GEN_DIR)
 	$(PYTHON) scripts/gen_texts_list.py $@ $(TEXTS_ASM)
 
-$(GEN_DIR)/%_text.asm: texts/%.txt scripts/rle_compress_text.py
+$(GEN_DIR)/%_text.asm: texts/%.txt scripts/rle_compress_text.py scripts/zx0.py
 	$(ENSURE_GEN_DIR)
 	$(PYTHON) scripts/rle_compress_text.py -i $< -o $@
 
 # Generowanie tła (bin + colors + display list)
 bg: $(BG_BIN)
 
-$(BG_BIN): $(BG_IMG) scripts/img2asm.py
+$(BG_BIN): $(BG_IMG) scripts/img2asm.py scripts/zx0.py
 	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(BG_IMG) → $(BG_PREFIX).* ==="
-	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(BG_IMG) 2 --all -o $(BG_PREFIX) --footer 0x5E10 --screen-base 0x4000 -c rle
+	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(BG_IMG) 2 --all -o $(BG_PREFIX) --footer 0x5E10 --screen-base 0x4000 -c zx0
 
 # Generowanie sprite'ów
 sprites: $(MOON_ASM) $(TITLE_ASM) $(SPRITES_ASM)
@@ -157,15 +157,15 @@ $(GEN_DIR)/%.sprite.asm: $(SPRITES_JSON_DIR)/%.sprite.json scripts/sprite2asm.py
 	@echo "=== Generowanie asemblera z duszka: $< ==="
 	$(PYTHON) scripts/sprite2asm.py -i $< -o $@
 
-$(MOON_ASM): $(MOON_IMG) scripts/img2asm.py
+$(MOON_ASM): $(MOON_IMG) scripts/img2asm.py scripts/zx0.py
 	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(MOON_IMG) → $(MOON_ASM) ==="
-	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(MOON_IMG) 1 --asm -o moon.asm -l 4 -c rle
+	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(MOON_IMG) 1 --asm -o moon.asm -l 4 -c zx0
 
-$(TITLE_ASM): $(TITLE_IMG) scripts/img2asm.py
+$(TITLE_ASM): $(TITLE_IMG) scripts/img2asm.py scripts/zx0.py
 	$(ENSURE_GEN_DIR)
 	@echo "=== Konwersja $(TITLE_IMG) → $(TITLE_ASM) ==="
-	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(TITLE_IMG) 1 --asm -o dziki-zgon.asm -l 5 -c rle
+	cd $(GEN_DIR) && $(PYTHON) ../scripts/img2asm.py ../$(TITLE_IMG) 1 --asm -o dziki-zgon.asm -l 5 -c zx0
 
 # Generowanie czcionek
 fonts: $(FONT_ASM) $(GAME_FONT_ASM) $(ANIM_CHARS_ASM) $(ROT_CHARS_GLOBAL_ASM) $(ROT_CHARS_PROC_ASM)

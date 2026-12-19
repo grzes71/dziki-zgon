@@ -24,11 +24,11 @@ disable_basic_loader
     ini disable_basic_loader
 
 ; ===================================================================
-; 1.5. Grafiki tytułowe i teksty w wolnym niskim RAM-ie ($0600)
+; 1.5. Grafiki tytułowe, teksty i depacker ZX0 w wolnym niskim RAM-ie ($0600)
 ; ===================================================================
     org $0600
 TitleScreen_Data
-    ins "gen/title.rle"
+    ins "gen/title.zx0"
 
 ; --- Dane Duszków / Sprite'ów (Logo & Księżyc) ---
     icl "gen/dziki-zgon.asm"
@@ -38,6 +38,10 @@ TitleScreen_Data
     icl "gen/title_text.asm"
     icl "gen/contents-story_text.asm"
 
+; --- Depacker ZX0: stały kod w niskim RAM-ie (obszar zwolniony przez lepszą kompresję) ---
+    icl "lib/zx0.asm"
+LOW_DATA_END
+
 ; ===================================================================
 ; 2. Kod programu ($2000)
 ; ===================================================================
@@ -45,7 +49,6 @@ TitleScreen_Data
 
     ; --- Biblioteki (procedury wielokrotnego użytku) ---
     icl "lib/pmg.asm"
-    icl "lib/rle.asm"
     icl "lib/world_renderer.asm"
     
     ; --- Silnik gry ---

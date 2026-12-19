@@ -802,9 +802,17 @@ def convert(
 
     # Jeśli kompresja RLE jest włączona, używamy skompresowanych danych do .bin i .asm
     rle_data = None
+    zx0_data = None
     if compression == "rle":
         rle_data = rle_compress(packed)
         packed_to_write = rle_data
+    elif compression == "zx0":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import zx0  # pure-Python ZX0 v2 compressor (scripts/zx0.py)
+        zx0_data = zx0.compress(packed)
+        if zx0.decompress(zx0_data) != packed:
+            raise RuntimeError("ZX0 self-check failed")
+        packed_to_write = zx0_data
     else:
         packed_to_write = packed
 
@@ -852,6 +860,13 @@ def convert(
             depack_path = f"{output_base}_rle_depack.asm"
             generate_rle_asm_depacker(depack_path)
             generated.append(depack_path)
+
+        elif compression == "zx0":
+            zx0_path = f"{output_base}.zx0"
+            with open(zx0_path, "wb") as f:
+                f.write(zx0_data)
+            print(f"  [OK] {zx0_path}  ({len(zx0_data)} bajtów z {len(packed)}, depacker: lib/zx0.asm)")
+            generated.append(zx0_path)
 
         elif compression == "zx5":
             zx5_in = packed
@@ -938,8 +953,9 @@ Przykłady:
     comp = parser.add_argument_group("Kompresja")
     comp.add_argument(
         "-c", "--compress",
-        choices=["rle", "zx5"],
-        help="Kompresuj dane wyjściowe (RLE lub ZX5). ZX5 wymaga narzędzia 'zx5' w PATH.",
+        choices=["rle", "zx0", "zx5"],
+        help="Kompresuj dane wyjściowe (RLE, ZX0 lub ZX5). ZX0 jest wbudowany (scripts/zx0.py); "
+             "ZX5 wymaga narzędzia 'zx5' w PATH.",
     )
 
     # Opcje formatowania .asm

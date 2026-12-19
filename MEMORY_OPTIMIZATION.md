@@ -77,4 +77,4 @@ Poniższe strategie pozwalają odzyskać kolejne **+8 KB do +12 KB RAM-u** na ro
 - **Reguła**: Instrukcje `org` w `main.asm` muszą być ułożone w ściśle rosnącej kolejności fizycznej. Użycie `org` cofającego się do niższych adresów powoduje wygenerowanie przez Mad Assemblera bloków XEX, które podczas wczytywania przez Atari DOS/OS nadpisują wcześniej wczytane dane w RAM.
 
 ### D. Bezpieczne bufory tymczasowe (Scratchpad)
-- **Reguła**: Nie wolno używać sztywnych adresów kodowych (np. `$3000`) jako buforów tymczasowych dekompresji (np. w `mRLE_Depack`), ponieważ rozbudowa kody silnika zniszczy bufor. Należy używać wyznaczonych buforów w RAM (np. `FOOTER_ADDR` = `$5E10`).
+- **Reguła**: Nie wolno używać sztywnych adresów kodowych (np. `$3000`) jako buforów tymczasowych dekompresji (np. w `mZX0_Depack`), ponieważ rozbudowa kody silnika zniszczy bufor. Należy używać wyznaczonych buforów w RAM (np. `FOOTER_ADDR` = `$5E10`).

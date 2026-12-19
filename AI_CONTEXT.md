@@ -14,7 +14,7 @@ main.asm                     # Punkt startowy, maszyna stanów (title→story→
 ├── zeropage.asm             # Zmienne page zero ($80 SRC_TMP, $9B GAME_STATE, mailboxy SFX)
 ├── lib/
 │   ├── pmg.asm              # Procedury PMG: pmg_clear_all, pmg_clear_range
-│   ├── rle.asm              # Dekompresor PackBits RLE (RLE_Depack)
+│   ├── zx0.asm              # Dekompresor ZX0 v2 (ZX0_Depack)
 │   └── world_renderer.asm   # Procedury renderowania map świata z World Buildera (build_screen)
 ├── engine/                  # Modularny potok gry (50 FPS fixed update)
 │   ├── engine_scheduler.asm # Główny scheduler klatki (Input→Player→NPC→Collision→IIS→Secret→Inventory...)
@@ -54,7 +54,7 @@ main.asm                     # Punkt startowy, maszyna stanów (title→story→
 | `world_studio/` | Edytor map/ekranów GUI w PySide6 (pisze bezpośrednio do YAML SSOT) |
 | `object_studio/` | Edytor obiektów/kafelków GUI w PySide6 |
 | `tests/` | Testy jednostkowe/integracyjne MPU 6502 (`pytest` + `py65`) |
-| `scripts/img2asm.py` | Konwerter PNG → .bin + .asm + _colors.asm + _displaylist.asm (+ `.rle` przy `-c rle`) |
+| `scripts/img2asm.py` | Konwerter PNG → .bin + .asm + _colors.asm + _displaylist.asm (+ `.zx0` przy `-c zx0`, `.rle` przy `-c rle`) |
 | `scripts/check_memory.py` | Automatyczny walidator mapy pamięci zintegrowany z Makefile |
 | `fonts/` | Surowe pliki czcionek `.fnt` (`gen/font.asm` $6000, `gen/game_font.asm` $6400) |
 | `MEMORY_USAGE.md` | Szczegółowa mapa pamięci i alokacji wolnego RAM-u (Single Source of Truth) |
@@ -148,7 +148,7 @@ Szczegółowa mapa pamięci, wolnych bloków oraz objaśnienia znajdują się w 
 | $0080-$00A9 | Page zero: `SRC_TMP`, `SRC_PTR`, `DST_PTR`, wskaźniki świata, `FrameCounter`, `InputState_*`, actor PMG, `GAME_STATE` ($9B), przejścia ekranów, mailboxy SFX |
 | $00CB-$00DD | Rejestry robocze odtwarzacza muzyki RMT (zmienne mono playera) |
 | $0700-$1F2C | Dane (ROM): skompresowany obrazek tytułowy (`title.rle`) + logo "Dziki Zgon" + księżyc (sprites RLE) |
-| $2000-$3BF7 | Kod programu: `main.asm`, `lib/` (pmg, rle, world_renderer), `engine/`, `scenes/` |
+| $2000-$3BF7 | Kod programu: `main.asm`, `lib/` (pmg, world_renderer; depacker `zx0.asm` leży w niskim RAM-ie za danymi tytułu), `engine/`, `scenes/` |
 | $3E80-$3FE7 | Display Lists (Title/Story/Game/GameOver/Travel) |
 | $4000-$5E0F | **VRAM_ARENA** (współdzielony bufor ekranu scen: title, game, gameover) |
 | $5E10-$5F4F | **FOOTER_ADDR** (współdzielony bufor tekstu: stopka tytułu / Story / GameOver) |
@@ -353,13 +353,13 @@ Dostępna opcjonalna kompresja danych ekranu (obrazów) oraz tekstów (przez ded
 
 ```bash
 # Kompresja tła/sprite'ów z opcją RLE:
-python scripts/img2asm.py img/title.png 2 --asm -c rle
+python scripts/img2asm.py img/title.png 2 --asm -c zx0
 
 # Kompresja tekstów:
 python scripts/rle_compress_text.py -i story -o gen/story_text.asm
 ```
 
-Gra wykorzystuje wspólny depacker 6502 zdefiniowany w [lib/rle.asm](lib/rle.asm).
+Gra wykorzystuje wspólny depacker 6502 ZX0 zdefiniowany w [lib/zx0.asm](lib/zx0.asm) (`mZX0_Depack src, dst`); dane pakuje [scripts/zx0.py](scripts/zx0.py). Poniższy opis RLE dotyczy już tylko opcji `-c rle` / `--codec rle` narzędzi.
 
 Format RLE (PackBits + marker EOF):
 - `$00–$7F` → ciąg `cmd + 1` literałów (1..128)
