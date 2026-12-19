@@ -146,10 +146,11 @@ def test_iis_complete_flag_initialization(game_binary) -> None:
     run_subroutine(cpu, labels["GAME_INIT"], max_steps=100000)
 
     complete_base = labels["INTERACTIVE_OBJ_COMPLETE"]
+    slot_base = labels["INTERACTIVE_OBJ_SLOT"]  # tables are indexed by slot
     # TAVERN has required items -> complete flag 1
-    assert mem[complete_base + labels["SCREEN_ID_TAVERN"]] == 1
+    assert mem[complete_base + mem[slot_base + labels["SCREEN_ID_TAVERN"]]] == 1
     # FOREST_0_0 (portal, no req items) -> complete flag 0
-    assert mem[complete_base + labels["SCREEN_ID_FOREST_0_0"]] == 0
+    assert mem[complete_base + mem[slot_base + labels["SCREEN_ID_FOREST_0_0"]]] == 0
 
 
 def test_portal_interaction_shows_message_and_transitions(game_binary) -> None:
@@ -272,10 +273,10 @@ def test_iis_persistent_item_not_removed(game_binary) -> None:
     # Put Item 2 in scratch memory buffer and point TAVERN requirements to it
     req_buf_addr = 0x0500
     mem[req_buf_addr] = 2  # Requires Item 2 (persistent)
-    tavern_id = labels["SCREEN_ID_TAVERN"]
-    mem[labels["INTERACTIVE_OBJ_REQ_PTR_LO"] + tavern_id] = req_buf_addr & 0xFF
-    mem[labels["INTERACTIVE_OBJ_REQ_PTR_HI"] + tavern_id] = (req_buf_addr >> 8) & 0xFF
-    mem[labels["INTERACTIVE_OBJ_REQ_COUNT"] + tavern_id] = 1
+    tavern_slot = mem[labels["INTERACTIVE_OBJ_SLOT"] + labels["SCREEN_ID_TAVERN"]]
+    mem[labels["INTERACTIVE_OBJ_REQ_PTR_LO"] + tavern_slot] = req_buf_addr & 0xFF
+    mem[labels["INTERACTIVE_OBJ_REQ_PTR_HI"] + tavern_slot] = (req_buf_addr >> 8) & 0xFF
+    mem[labels["INTERACTIVE_OBJ_REQ_COUNT"] + tavern_slot] = 1
 
     # Add Item 2 to inventory
     cpu.a = 2

@@ -2,6 +2,14 @@
 
 <!-- AGENT INSTRUCTIONS: Prepend new entries directly below this comment using format '## [YYYY-MM-DD] - [Brief Title]'. Never replace existing entries. Use relative paths. -->
 
+## [2026-12-19] - Compact Interactive/Secret Object Tables and Build-Time Message Encoding
+
+- [world_builder/asm_generator.py](world_builder/asm_generator.py): interactive and secret objects are now stored per slot instead of per screen. New `INTERACTIVE_OBJ_SLOT` / `SECRET_OBJ_SLOT` (indexed by ScreenId, `$FF` = none) plus `INTERACTIVE_OBJ_COUNT` / `SECRET_OBJ_COUNT`; all other `INTERACTIVE_OBJ_*` / `SECRET_OBJ_*` tables are slot-indexed. `*_PRESENT` tables removed.
+- [engine/iis.asm](engine/iis.asm), [engine/secret_object.asm](engine/secret_object.asm), [lib/world_renderer.asm](lib/world_renderer.asm): look up the slot once (`iis_slot`, `secret_slot`); `INTERACTIVE_OBJ_COMPLETE` and `SECRET_COLLECTED_FLAGS` shrink to one byte per object.
+- Added [world_builder/text_encoding.py](world_builder/text_encoding.py): messages and item names are encoded at build time (ASCII as-is, Polish letters as `screencode | $80`, 1 byte). [engine/msg_line.asm](engine/msg_line.asm) strips bit 7 instead of decoding UTF-8 (`decode_utf8` removed); `secret_msg_prefix` re-encoded.
+- Sizes: interactive data 2 007 → 1 433 B, secret data 522 → 337 B, `msg_line.asm` 424 → 235 B, runtime flags 76 → 22 B. Free RAM 4 591 → **5 573 B** (+982 B).
+- Tests updated for slot indexing ([tests/test_iis.py](tests/test_iis.py), [tests/test_secret_object.py](tests/test_secret_object.py), [tests/world_renderer_test.asm](tests/world_renderer_test.asm)) and message encoding ([tests/test_msg_line.py](tests/test_msg_line.py)); added [tests/test_text_encoding.py](tests/test_text_encoding.py).
+
 ## [2026-12-19] - Replace RLE with ZX0 Compression for Title Image, Sprites and Texts
 
 - Added [scripts/zx0.py](scripts/zx0.py): pure-Python ZX0 v2 (forward) compressor with optimal parsing and a reference decompressor (no native dependency; self-check on every build).

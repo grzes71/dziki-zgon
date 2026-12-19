@@ -6,14 +6,15 @@ secret_grid_x1 dta $00
 secret_grid_x2 dta $00
 secret_grid_y1 dta $00
 secret_grid_y2 dta $00
+secret_slot    dta $00   ; slot sekretu bieżącego ekranu (SECRET_OBJ_SLOT)
 
-SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
+SECRET_COLLECTED_FLAGS .ds SECRET_OBJ_COUNT   ; indeksowane slotem
 
 ;==============================================================
 ; Secret_Init — resetuje stan zebranych secret obiektów dla nowej gry
 ;==============================================================
 .proc Secret_Init
-    ldx #SCREEN_COUNT-1
+    ldx #SECRET_OBJ_COUNT-1
     lda #0
 @loop
     sta SECRET_COLLECTED_FLAGS,x
@@ -28,11 +29,13 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
 ;==============================================================
 .proc Secret_Check_Pickup
     ldx GAME_SCREEN_ID
-    lda SECRET_OBJ_PRESENT,x
-    bne @has_secret
+    lda SECRET_OBJ_SLOT,x
+    bpl @has_secret             ; $FF = brak sekretu na tym ekranie
     rts
 
 @has_secret
+    sta secret_slot
+    tax                         ; X = slot (indeks tablic SECRET_OBJ_*)
     ; Sprawdź czy secret na tym screenie nie został już zebrany
     lda SECRET_COLLECTED_FLAGS,x
     beq @not_collected_yet
@@ -83,7 +86,7 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
     sta secret_grid_y2
 
     ; Oblicz granice obiektu Secret (O_X1..O_X2, O_Y1..O_Y2)
-    ldx GAME_SCREEN_ID
+    ldx secret_slot
     
     ; O_X1 <= G_X2
     lda SECRET_OBJ_X,x
@@ -131,7 +134,7 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
     bcs @full                   ; C=1 oznacza brak miejsca w ekwipunku (8/8)
 
     ; Dodanie udane! Oznacz secret jako zebrany
-    ldx GAME_SCREEN_ID
+    ldx secret_slot
     lda #1
     sta SECRET_COLLECTED_FLAGS,x
 
@@ -140,7 +143,7 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
     jsr draw_inventory
 
     ; Wyświetl komunikat "znalazłeś ..." na MESSAGE LINE
-    ldx GAME_SCREEN_ID
+    ldx secret_slot
     lda SECRET_OBJ_ITEM,x
     tax
     jsr Secret_Show_Pickup_Msg
@@ -152,7 +155,7 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
 
 ;==============================================================
 ; Secret_Clear_VRAM — zeruje kafelki zebranego obiektu Secret w VRAM
-; Wejście: X = GAME_SCREEN_ID
+; Wejście: X = slot sekretu (SECRET_OBJ_SLOT[GAME_SCREEN_ID])
 ; Używa: OBJ_X, OBJ_Y, OBJ_W, OBJ_H, TMP_Y, DST_PTR
 ;==============================================================
 .proc Secret_Clear_VRAM
@@ -245,9 +248,9 @@ SECRET_COLLECTED_FLAGS .ds SCREEN_COUNT
     rts
 .endp
 
-; Prefix "znalazłeś " zakodowany jako UTF-8
+; Prefix "znalazłeś " (polskie litery jako kod ekranowy | $80, patrz world_builder/text_encoding.py)
 secret_msg_prefix
-    dta 122, 110, 97, 108, 97, 122, 197, 130, 101, 197, 155, 32
+    dta c'znalaz', $FE, c'e', $DE, c' '
 SECRET_MSG_PREFIX_LEN = * - secret_msg_prefix
 
 ; Bufor roboczy na sklejony komunikat (RAM)

@@ -73,8 +73,9 @@ row_offsets_hi
 
     ; Sprawdź czy ten obiekt to zebrany obiekt Secret na obecnym screenie
     ldy GAME_SCREEN_ID
-    lda SECRET_OBJ_PRESENT,y
-    beq @not_secret_collected
+    lda SECRET_OBJ_SLOT,y
+    bmi @not_secret_collected   ; $FF = brak sekretu na tym ekranie
+    tay                         ; Y = slot (indeks tablic SECRET_OBJ_*)
     lda SECRET_COLLECTED_FLAGS,y
     beq @not_secret_collected
     lda OBJ_CODE
