@@ -82,7 +82,12 @@ jobs:
       - name: Resolve Release Binary
         if: github.event_name == 'release'
         run: |
-          curl -sSL -f --retry 3 --retry-all-errors --retry-delay 3 "https://github.com/grzes71/dziki-zgon/releases/download/${{ github.event.release.tag_name }}/dziki_zgon.xex" -o "dziki_zgon.xex" || {
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG#v}"
+          BASE="https://github.com/grzes71/dziki-zgon/releases/download/${TAG}"
+          # Versioned asset name (dziki_zgon-X.Y.Z.xex); older releases used plain dziki_zgon.xex
+          curl -sSL -f --retry 3 --retry-all-errors --retry-delay 3 "${BASE}/dziki_zgon-${VERSION}.xex" -o "dziki_zgon.xex" || \
+          curl -sSL -f --retry 3 --retry-all-errors --retry-delay 3 "${BASE}/dziki_zgon.xex" -o "dziki_zgon.xex" || {
             echo "Release asset not available yet via direct download, building from tag source..."
             make all
           }

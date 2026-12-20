@@ -467,6 +467,26 @@ def get_git_commit_sha(root_dir: Path) -> Optional[str]:
     return None
 
 
+RELEASES_URL = "https://github.com/grzes71/dziki-zgon/releases"
+
+
+def release_asset_name(version: str) -> str:
+    """Versioned release asset name, e.g. 'v0.7.0' or '0.7.0' -> 'dziki_zgon-0.7.0.xex'."""
+    return f"dziki_zgon-{version.lstrip('v').strip()}.xex"
+
+
+def release_asset_urls(release_tag: Optional[str]) -> List[str]:
+    """Candidate download URLs for a release binary, newest naming scheme first.
+
+    Releases publish 'dziki_zgon-X.Y.Z.xex'; older releases used plain 'dziki_zgon.xex'.
+    Without a tag the version is unknown, so only the legacy 'latest' URL can be tried.
+    """
+    if not release_tag:
+        return [f"{RELEASES_URL}/latest/download/dziki_zgon.xex"]
+    base = f"{RELEASES_URL}/download/{release_tag}"
+    return [f"{base}/{release_asset_name(release_tag)}", f"{base}/dziki_zgon.xex"]
+
+
 def resolve_game_binary(
     root_dir: Path,
     binary_path: Optional[Path] = None,
@@ -508,37 +528,32 @@ def resolve_game_binary(
 
     # 2. Local file missing, but fetch_if_missing is explicitly requested (e.g. for release deploy)
     if fetch_if_missing or binary_source == "release_asset":
-        tag = release_tag or "latest"
-        url = (
-            f"https://github.com/grzes71/dziki-zgon/releases/download/{tag}/dziki_zgon.xex"
-            if release_tag
-            else "https://github.com/grzes71/dziki-zgon/releases/latest/download/dziki_zgon.xex"
-        )
-        print(f"Fetching release binary from {url}...")
-        try:
-            import urllib.request
-            req = urllib.request.Request(url, headers={"User-Agent": "DzikiZgonPortal/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                if resp.status == 200:
-                    data = resp.read()
-                    xex_path.write_bytes(data)
-                    sha256 = hashlib.sha256(data).hexdigest()
-                    print(f"[OK] Downloaded release {xex_path.name} ({len(data)} bytes, sha256={sha256[:8]}...)")
+        for url in release_asset_urls(release_tag):
+            print(f"Fetching release binary from {url}...")
+            try:
+                import urllib.request
+                req = urllib.request.Request(url, headers={"User-Agent": "DzikiZgonPortal/1.0"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    if resp.status == 200:
+                        data = resp.read()
+                        xex_path.write_bytes(data)
+                        sha256 = hashlib.sha256(data).hexdigest()
+                        print(f"[OK] Downloaded release {xex_path.name} ({len(data)} bytes, sha256={sha256[:8]}...)")
 
-                    website_dl_dir = root_dir / "website" / "public" / "download"
-                    if website_dl_dir.exists():
-                        (website_dl_dir / "dziki_zgon.xex").write_bytes(data)
+                        website_dl_dir = root_dir / "website" / "public" / "download"
+                        if website_dl_dir.exists():
+                            (website_dl_dir / "dziki_zgon.xex").write_bytes(data)
 
-                    provenance = BinaryProvenance(
-                        origin="release_asset",
-                        source_commit_sha=commit_sha,
-                        binary_sha256=sha256,
-                        release_tag=release_tag,
-                        built_from_current_source=False,
-                    )
-                    return xex_path, provenance
-        except Exception as e:
-            print(f"Warning: Could not fetch release binary from {url} ({e})", file=sys.stderr)
+                        provenance = BinaryProvenance(
+                            origin="release_asset",
+                            source_commit_sha=commit_sha,
+                            binary_sha256=sha256,
+                            release_tag=release_tag,
+                            built_from_current_source=False,
+                        )
+                        return xex_path, provenance
+            except Exception as e:
+                print(f"Warning: Could not fetch release binary from {url} ({e})", file=sys.stderr)
 
     # 3. Binary missing and not fetching: do NOT silently substitute an unrelated older binary
     print(f"[INFO] dziki_zgon.xex not found. Run 'make all' or 'make xex' to compile local binary for analysis.")

@@ -93,6 +93,13 @@ jobs:
           }
           Write-Host "Successfully built dziki_zgon.xex (`$((Get-Item dziki_zgon.xex).Length) bytes)"
 
+      - name: Prepare versioned release asset
+        if: steps.semver.outputs.should_release == 'true'
+        run: |
+          $assetName = "dziki_zgon-${{ steps.semver.outputs.version }}.xex"
+          Copy-Item -Path "dziki_zgon.xex" -Destination $assetName -Force
+          Write-Host "Release asset: $assetName"
+
       - name: Commit & Push updated title.txt to main
         if: steps.semver.outputs.should_release == 'true'
         run: |
@@ -115,7 +122,7 @@ jobs:
           name: ${{ steps.semver.outputs.release_title }}
           body_path: changelog.md
           files: |
-            dziki_zgon.xex
+            dziki_zgon-${{ steps.semver.outputs.version }}.xex
           draft: false
           prerelease: false
         env:
