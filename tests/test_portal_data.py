@@ -72,3 +72,16 @@ def test_portal_data_generation_and_schemas(tmp_path):
     assert mem.safe_free_headroom_bytes + mem.reserved_headroom_bytes == mem.free_headroom_bytes
     assert mem.total_mapped_bytes + mem.free_headroom_bytes == 49152
     assert mem.binary_provenance is not None
+
+
+def test_release_asset_urls_prefer_versioned_name():
+    from scripts.export_portal_data import release_asset_name, release_asset_urls
+
+    assert release_asset_name("v0.7.0") == "dziki_zgon-0.7.0.xex"
+    assert release_asset_name("0.7.0") == "dziki_zgon-0.7.0.xex"
+    urls = release_asset_urls("v0.7.0")
+    assert urls[0].endswith("/releases/download/v0.7.0/dziki_zgon-0.7.0.xex")
+    assert urls[1].endswith("/releases/download/v0.7.0/dziki_zgon.xex")
+    assert release_asset_urls(None) == [
+        "https://github.com/grzes71/dziki-zgon/releases/latest/download/dziki_zgon.xex"
+    ]
